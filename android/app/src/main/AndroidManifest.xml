@@ -1,0 +1,88 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- "Normal" permission (auto-granted, no runtime prompt) — used by the
+         focus-violation alarm (HapticFeedback.vibrate) alongside a system
+         alert sound. Spec §22: normal permissions don't need user-facing
+         explanation. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Dangerous permission (runtime prompt required) — used only to
+         exempt phone calls from focus-violation detection (spec §2/§13).
+         Requested lazily when a session starts, not at app launch (§22). -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <!-- Phase 8 (background operation): keep the already-running app
+         process alive while a focus session is active and the screen is
+         off / app is backgrounded. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Dangerous on Android 13+ (runtime prompt) — without it the
+         foreground service can still run, but its ongoing notification
+         (the user's visible proof monitoring is active, spec §31) won't
+         show. Requested lazily alongside READ_PHONE_STATE when a session
+         starts, not at launch. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Phase 10: lets the app read/change the device's Do Not Disturb
+         interruption filter while a focus session is active (spec §23's
+         "notification sound / interruption" dimension). Not a runtime
+         permission dialog — Android requires the user to grant this
+         "special app access" through its own Settings UI
+         (ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS), which
+         NotificationPolicyController deep-links to. Off by default; only
+         requested if the user opts into the Settings toggle (§22). -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <application
+        android:label="@string/app_name"
+        android:name="${applicationName}"
+        android:icon="@mipmap/ic_launcher">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:theme="@style/LaunchTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize">
+            <!-- Specifies an Android theme to apply to this Activity as soon as
+                 the Android process has started. This theme is visible to the user
+                 while the Flutter UI initializes. After that, this theme continues
+                 to determine the Window background behind the Flutter UI. -->
+            <meta-data
+              android:name="io.flutter.embedding.android.NormalTheme"
+              android:resource="@style/NormalTheme"
+              />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <!-- Don't delete the meta-data below.
+             This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
+        <meta-data
+            android:name="flutterEmbedding"
+            android:value="2" />
+
+        <service
+            android:name=".FocusMonitoringService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <!-- Required alongside foregroundServiceType="specialUse" (API 34+):
+                 a short, honest explanation of what this service does, since
+                 "monitoring motion sensors to detect a focus-session interruption"
+                 doesn't fit any of the standard foreground-service categories. -->
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps the app running while a user-started focus session monitors device motion, so an alarm can still fire if the phone is picked up with the screen off." />
+        </service>
+    </application>
+    <!-- Required to query activities that can process text, see:
+         https://developer.android.com/training/package-visibility and
+         https://developer.android.com/reference/android/content/Intent#ACTION_PROCESS_TEXT.
+
+         In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.PROCESS_TEXT"/>
+            <data android:mimeType="text/plain"/>
+        </intent>
+    </queries>
+</manifest>
