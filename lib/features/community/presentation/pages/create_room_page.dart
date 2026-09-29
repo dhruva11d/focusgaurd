@@ -5,6 +5,7 @@ import '../../../../app/di/injector.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../core/error/user_facing_message.dart';
 import '../../../settings/domain/repositories/settings_repository.dart';
+import '../../domain/community_limits.dart';
 import '../../domain/repositories/identity_repository.dart';
 import '../../domain/repositories/room_repository.dart';
 import '../waiting_room_args.dart';
@@ -128,6 +129,7 @@ class _CreateRoomPageState extends State<CreateRoomPage> {
               TextField(
                 controller: _nameController,
                 textCapitalization: TextCapitalization.words,
+                maxLength: CommunityLimits.maxRoomNameLength,
                 decoration: const InputDecoration(hintText: 'e.g. MCA Focus', border: OutlineInputBorder()),
                 onChanged: (_) => setState(() {}),
               ),
@@ -137,6 +139,7 @@ class _CreateRoomPageState extends State<CreateRoomPage> {
               TextField(
                 controller: _displayNameController,
                 textCapitalization: TextCapitalization.words,
+                maxLength: CommunityLimits.maxDisplayNameLength,
                 decoration: const InputDecoration(hintText: 'e.g. Dhruva', border: OutlineInputBorder()),
                 onChanged: (_) => setState(() {}),
               ),

@@ -6,6 +6,7 @@ import '../../../../app/di/injector.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../core/error/user_facing_message.dart';
 import '../../../settings/domain/repositories/settings_repository.dart';
+import '../../domain/community_limits.dart';
 import '../../domain/repositories/identity_repository.dart';
 import '../../domain/repositories/room_repository.dart';
 import '../waiting_room_args.dart';
@@ -145,6 +146,7 @@ class _JoinRoomPageState extends State<JoinRoomPage> {
               TextField(
                 controller: _displayNameController,
                 textCapitalization: TextCapitalization.words,
+                maxLength: CommunityLimits.maxDisplayNameLength,
                 decoration: const InputDecoration(hintText: 'e.g. Dhruva', border: OutlineInputBorder()),
                 onChanged: (_) => setState(() {}),
               ),

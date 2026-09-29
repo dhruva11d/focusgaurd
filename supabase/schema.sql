@@ -21,14 +21,14 @@ create extension if not exists pgcrypto;
 
 create table public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
-  display_name text not null,
+  display_name text not null check (char_length(display_name) between 1 and 40),
   created_at timestamptz not null default now()
 );
 
 create table public.rooms (
   id uuid primary key default gen_random_uuid(),
   code text not null unique check (code ~ '^[0-9]{6}$'),
-  name text not null,
+  name text not null check (char_length(name) between 1 and 60),
   host_id uuid not null references public.profiles(id) on delete cascade,
   status text not null default 'open' check (status in ('open', 'closed')),
   created_at timestamptz not null default now()
@@ -74,7 +74,7 @@ create table public.participant_sessions (
   joined_at timestamptz not null default now(),
   secured_at timestamptz,
   completed_at timestamptz,
-  violation_count integer not null default 0,
+  violation_count integer not null default 0 check (violation_count >= 0),
   unique (community_session_id, user_id)
 );
 
@@ -119,8 +119,48 @@ as $$
   );
 $$;
 
+-- `room_members`' "join as participant" INSERT policy needs to check
+-- "is the target room open" — an inline `exists (select 1 from
+-- public.rooms ...)` subquery there is subject to `rooms`' own SELECT
+-- policy (Postgres doesn't exempt a policy's own subqueries from other
+-- tables' RLS), so once that policy stops broadly exposing open rooms
+-- (Phase 12: no more room *listing*, only lookup-by-code), a prospective
+-- participant who isn't a member yet would no longer be able to see the
+-- room well enough for that inline check to pass — breaking "Join Room"
+-- entirely. Same fix as `is_room_host`/`is_room_member` above: a
+-- `security definer` function makes this check independent of the
+-- caller's own visibility into `rooms`.
+create or replace function public.is_room_open(p_room_id uuid)
+returns boolean
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select exists (
+    select 1 from public.rooms r where r.id = p_room_id and r.status = 'open'
+  );
+$$;
+
+-- The *only* way a room is discoverable before joining it (Phase 12,
+-- replacing the old "any open room is readable" SELECT policy below):
+-- exact code match, at most one row — never a listing. `security
+-- definer` so it works precisely because the caller has no other RLS
+-- visibility into `rooms` yet.
+create or replace function public.find_room_by_code(p_code text)
+returns setof public.rooms
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select * from public.rooms where code = p_code and status = 'open';
+$$;
+
 grant execute on function public.is_room_host(uuid, uuid) to authenticated;
 grant execute on function public.is_room_member(uuid, uuid) to authenticated;
+grant execute on function public.is_room_open(uuid) to authenticated;
+grant execute on function public.find_room_by_code(text) to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Row Level Security — enforced in Postgres, not trusted to the Flutter UI.
@@ -153,18 +193,21 @@ create policy "users update their own profile"
 
 -- rooms
 --
--- An *open* room is readable by any signed-in user, not just its host/
--- members — this is deliberate, not a hole: a prospective participant has
--- to be able to read a room by its code before they've joined it, or
--- "Join Room" could never look anything up. A *closed* room drops back to
--- host/member-only, since there's no join-by-code reason to expose it
--- once it's closed.
-create policy "an open room is readable by anyone signed in; a closed room only by its members"
+-- Phase 12: previously any signed-in user could read *every* open room
+-- via a direct `select * from rooms`, not just one they knew the code
+-- for — deliberate at the time (a prospective participant has to be able
+-- to read a room by its code before joining), but it meant anyone
+-- calling Supabase directly (bypassing this app, publishable key is not
+-- a secret) could enumerate every open room's code/name/host, not just
+-- look one up. Tightened to host/member-only; discovering a room by code
+-- now goes through `find_room_by_code`, a `security definer` function
+-- that returns at most one row for an exact code match — lookup, not
+-- listing.
+create policy "a room is readable by its host or members"
   on public.rooms for select
   to authenticated
   using (
-    status = 'open'
-    or host_id = auth.uid()
+    host_id = auth.uid()
     or public.is_room_member(id, auth.uid())
   );
 
@@ -196,7 +239,7 @@ create policy "a user can join an open room as a participant"
   with check (
     user_id = auth.uid()
     and role = 'participant'
-    and exists (select 1 from public.rooms r where r.id = room_id and r.status = 'open')
+    and public.is_room_open(room_id)
   );
 
 create policy "the host can add themselves to their own room"

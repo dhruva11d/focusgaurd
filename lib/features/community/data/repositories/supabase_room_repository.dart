@@ -62,7 +62,12 @@ class SupabaseRoomRepository implements RoomRepository {
   Future<Result<Room>> findOpenRoomByCode(String code) async {
     try {
       final client = await _clientProvider.client();
-      final row = await client.from('rooms').select().eq('code', code).eq('status', 'open').maybeSingle();
+      // A `security definer` RPC, not a direct `select` (see
+      // `supabase/schema.sql`'s Phase 12 note on `rooms`' SELECT policy):
+      // a caller with no other visibility into `rooms` yet can still look
+      // up *one* room by its exact code, without being able to list every
+      // open room in the system.
+      final row = await client.rpc('find_room_by_code', params: {'p_code': code}).maybeSingle();
 
       if (row == null) {
         return _fail(const NotFoundFailure('No open room with that code'));
