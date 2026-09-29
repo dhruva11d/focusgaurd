@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../mode_selection/domain/entities/focus_mode.dart';
+
 /// Local-only persistence for user settings (spec §17/§25).
 ///
 /// `ThemeMode` is used directly as a value type here, not wrapped in a
@@ -30,4 +32,18 @@ abstract class SettingsRepository {
   /// (Phase 11). Defaults to `false` so a fresh install sees it once.
   Future<bool> getHasSeenOnboarding();
   Future<void> setHasSeenOnboarding(bool seen);
+
+  /// Which [FocusMode] the app should boot straight into. `null` means no
+  /// choice has been made yet — `bootstrap.dart` sends the user to Mode
+  /// Selection in that case, never a default guess, since Personal vs.
+  /// Community is a deliberate choice, not a preference to infer.
+  Future<FocusMode?> getLastFocusMode();
+  Future<void> setLastFocusMode(FocusMode mode);
+
+  /// The display name shown to other participants/the host in a Community
+  /// Mode room. Remembered locally after it's first entered so Create/Join
+  /// Room don't ask again — this is purely a UI convenience, not the
+  /// source of truth (the `profiles.display_name` row in Supabase is).
+  Future<String?> getCommunityDisplayName();
+  Future<void> setCommunityDisplayName(String name);
 }

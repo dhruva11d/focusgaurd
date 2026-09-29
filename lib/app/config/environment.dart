@@ -13,14 +13,22 @@ enum BuildFlavor { dev, prod }
 ///
 /// Registered once in the DI container at startup (see `bootstrap.dart`)
 /// so any layer that needs it can ask for `sl<Environment>()` rather than
-/// reading a mutable global — there is currently nothing environment-
-/// specific to configure beyond the flavor itself (no backend, no API
-/// keys), but this is the seam future phases hang environment-specific
-/// behavior on without re-plumbing.
+/// reading a mutable global.
+///
+/// [supabaseUrl]/[supabaseKey] back Community Mode (spec: Supabase +
+/// PostgreSQL + Realtime + Auth) — Personal Mode never reads these and
+/// never touches the network, per the "Personal Mode stays completely
+/// independent of the backend" rule. [supabaseKey] is the *publishable*
+/// key, which is designed to be embedded in a client this way — Row Level
+/// Security in Postgres (see `supabase/schema.sql`) is what actually
+/// authorizes access, not keeping this key secret. The `service_role` key
+/// must never appear here or anywhere in this app.
 class Environment {
-  const Environment({required this.flavor});
+  const Environment({required this.flavor, required this.supabaseUrl, required this.supabaseKey});
 
   final BuildFlavor flavor;
+  final String supabaseUrl;
+  final String supabaseKey;
 
   bool get isDev => flavor == BuildFlavor.dev;
   bool get isProd => flavor == BuildFlavor.prod;

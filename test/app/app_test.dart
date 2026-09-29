@@ -12,7 +12,7 @@ void main() {
     // through: without it, SharedPreferences.getInstance() has no
     // platform channel to answer it in a widget test.
     SharedPreferences.setMockInitialValues({});
-    configureDependencies(const Environment(flavor: BuildFlavor.dev));
+    configureDependencies(const Environment(flavor: BuildFlavor.dev, supabaseUrl: '', supabaseKey: ''));
   });
 
   tearDown(() async {

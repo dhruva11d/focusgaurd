@@ -24,8 +24,8 @@ void main() {
           builder: (_, _) => OnboardingPage(settingsRepository: settingsRepository),
         ),
         GoRoute(
-          path: AppRoutes.home,
-          name: AppRoutes.homeName,
+          path: AppRoutes.modeSelection,
+          name: AppRoutes.modeSelectionName,
           builder: (_, _) => const Placeholder(),
         ),
       ],
@@ -53,7 +53,7 @@ void main() {
     expect(find.text('Get Started'), findsOneWidget);
   });
 
-  testWidgets('Get Started persists hasSeenOnboarding and navigates home', (tester) async {
+  testWidgets('Get Started persists hasSeenOnboarding and navigates to Mode Selection', (tester) async {
     await tester.pumpWidget(harness());
 
     await tester.tap(find.text('Next'));
@@ -68,7 +68,7 @@ void main() {
     expect(find.byType(Placeholder), findsOneWidget);
   });
 
-  testWidgets('Skip persists hasSeenOnboarding and navigates home from any slide', (tester) async {
+  testWidgets('Skip persists hasSeenOnboarding and navigates to Mode Selection from any slide', (tester) async {
     await tester.pumpWidget(harness());
 
     await tester.tap(find.text('Skip'));

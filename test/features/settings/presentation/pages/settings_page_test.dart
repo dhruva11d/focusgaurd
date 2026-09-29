@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:untitled5/app/router/app_routes.dart';
 import 'package:untitled5/app/theme/app_theme.dart';
 import 'package:untitled5/app/theme/theme_cubit.dart';
 import 'package:untitled5/features/notification_policy/domain/entities/interruption_filter_capability.dart';
@@ -39,6 +41,35 @@ void main() {
 
     expect(find.text('About'), findsOneWidget);
     expect(find.text('FocusGuard'), findsOneWidget);
+  });
+
+  testWidgets('Switch focus mode navigates to Mode Selection', (tester) async {
+    final router = GoRouter(
+      initialLocation: AppRoutes.settings,
+      routes: [
+        GoRoute(
+          path: AppRoutes.settings,
+          name: AppRoutes.settingsName,
+          builder: (_, _) => BlocProvider<ThemeCubit>(
+            create: (_) => ThemeCubit(settingsRepository),
+            child: SettingsPage(settingsRepository: settingsRepository, notificationPolicyRepository: policyRepository),
+          ),
+        ),
+        GoRoute(
+          path: AppRoutes.modeSelection,
+          name: AppRoutes.modeSelectionName,
+          builder: (_, _) => const Placeholder(),
+        ),
+      ],
+    );
+    await tester.pumpWidget(MaterialApp.router(theme: AppTheme.dark(), routerConfig: router));
+    await tester.pump();
+
+    await tester.scrollUntilVisible(find.text('Switch focus mode'), 300, scrollable: find.byType(Scrollable));
+    await tester.tap(find.text('Switch focus mode'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(Placeholder), findsOneWidget);
   });
 
   group('default duration', () {

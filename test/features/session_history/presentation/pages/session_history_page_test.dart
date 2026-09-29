@@ -17,7 +17,7 @@ void main() {
 
   testWidgets('shows an empty state when no sessions have been recorded', (tester) async {
     SharedPreferences.setMockInitialValues({});
-    configureDependencies(const Environment(flavor: BuildFlavor.dev));
+    configureDependencies(const Environment(flavor: BuildFlavor.dev, supabaseUrl: '', supabaseKey: ''));
 
     await tester.pumpWidget(MaterialApp(theme: AppTheme.dark(), home: const SessionHistoryPage()));
     await tester.pumpAndSettle();
@@ -49,7 +49,7 @@ void main() {
       ),
     );
 
-    configureDependencies(const Environment(flavor: BuildFlavor.dev));
+    configureDependencies(const Environment(flavor: BuildFlavor.dev, supabaseUrl: '', supabaseKey: ''));
 
     await tester.pumpWidget(MaterialApp(theme: AppTheme.dark(), home: const SessionHistoryPage()));
     await tester.pumpAndSettle();
@@ -78,7 +78,7 @@ void main() {
         );
       }
 
-      configureDependencies(const Environment(flavor: BuildFlavor.dev));
+      configureDependencies(const Environment(flavor: BuildFlavor.dev, supabaseUrl: '', supabaseKey: ''));
 
       await tester.pumpWidget(MaterialApp(theme: AppTheme.dark(), home: const SessionHistoryPage()));
       await tester.pumpAndSettle();

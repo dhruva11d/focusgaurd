@@ -7,6 +7,13 @@ import '../../features/background_execution/data/repositories/native_foreground_
 import '../../features/background_execution/domain/repositories/foreground_service_controller.dart';
 import '../../features/call_state/data/repositories/telephony_call_state_repository.dart';
 import '../../features/call_state/domain/repositories/call_state_repository.dart';
+import '../../features/community/data/repositories/supabase_community_session_repository.dart';
+import '../../features/community/data/repositories/supabase_identity_repository.dart';
+import '../../features/community/data/repositories/supabase_room_repository.dart';
+import '../../features/community/data/supabase_client_provider.dart';
+import '../../features/community/domain/repositories/community_session_repository.dart';
+import '../../features/community/domain/repositories/identity_repository.dart';
+import '../../features/community/domain/repositories/room_repository.dart';
 import '../../features/focus_session/presentation/cubit/focus_session_cubit.dart';
 import '../../features/motion/data/repositories/sensors_plus_motion_sensor_repository.dart';
 import '../../features/motion/domain/repositories/motion_sensor_repository.dart';
@@ -97,5 +104,19 @@ void configureDependencies(Environment environment) {
   sl.registerLazySingleton<NotificationPolicyRepository>(NativeNotificationPolicyRepository.new);
   sl.registerSingleton<NotificationPolicyCubit>(
     NotificationPolicyCubit(sl<NotificationPolicyRepository>(), sl<SettingsRepository>(), sl<FocusSessionCubit>()),
+  );
+
+  // Community Mode — `SupabaseClientProvider` and the repositories below
+  // are `registerLazySingleton`, same as everything else here, but the
+  // distinction matters more for this one: nothing constructs or touches
+  // Supabase until a screen actually calls `IdentityRepository`/
+  // `RoomRepository`/`CommunitySessionRepository`, which is what keeps
+  // Personal Mode's "never touches the network" claim true in practice
+  // (see `SupabaseClientProvider`'s doc comment).
+  sl.registerLazySingleton<SupabaseClientProvider>(() => SupabaseClientProvider(sl<Environment>()));
+  sl.registerLazySingleton<IdentityRepository>(() => SupabaseIdentityRepository(sl<SupabaseClientProvider>()));
+  sl.registerLazySingleton<RoomRepository>(() => SupabaseRoomRepository(sl<SupabaseClientProvider>()));
+  sl.registerLazySingleton<CommunitySessionRepository>(
+    () => SupabaseCommunitySessionRepository(sl<SupabaseClientProvider>()),
   );
 }

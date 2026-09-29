@@ -3,6 +3,14 @@ import 'package:go_router/go_router.dart';
 import '../../features/focus_session/presentation/pages/focus_session_page.dart';
 import '../../features/focus_session/presentation/pages/session_setup_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
+import '../../features/community/presentation/community_session_args.dart';
+import '../../features/community/presentation/pages/community_home_page.dart';
+import '../../features/community/presentation/pages/community_session_page.dart';
+import '../../features/community/presentation/pages/create_room_page.dart';
+import '../../features/community/presentation/pages/join_room_page.dart';
+import '../../features/community/presentation/pages/waiting_room_page.dart';
+import '../../features/community/presentation/waiting_room_args.dart';
+import '../../features/mode_selection/presentation/pages/mode_selection_page.dart';
 import '../../features/motion/presentation/pages/sensor_diagnostics_page.dart';
 import '../../features/onboarding/presentation/pages/onboarding_page.dart';
 import '../../features/session_history/presentation/pages/session_history_page.dart';
@@ -34,9 +42,39 @@ GoRouter buildAppRouter({String initialLocation = AppRoutes.home}) {
         builder: (context, state) => OnboardingPage(),
       ),
       GoRoute(
+        path: AppRoutes.modeSelection,
+        name: AppRoutes.modeSelectionName,
+        builder: (context, state) => ModeSelectionPage(),
+      ),
+      GoRoute(
         path: AppRoutes.home,
         name: AppRoutes.homeName,
         builder: (context, state) => const HomePage(),
+      ),
+      GoRoute(
+        path: AppRoutes.community,
+        name: AppRoutes.communityName,
+        builder: (context, state) => CommunityHomePage(),
+      ),
+      GoRoute(
+        path: AppRoutes.createRoom,
+        name: AppRoutes.createRoomName,
+        builder: (context, state) => CreateRoomPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.joinRoom,
+        name: AppRoutes.joinRoomName,
+        builder: (context, state) => JoinRoomPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.waitingRoom,
+        name: AppRoutes.waitingRoomName,
+        builder: (context, state) => WaitingRoomPage(args: state.extra as WaitingRoomArgs),
+      ),
+      GoRoute(
+        path: AppRoutes.communitySession,
+        name: AppRoutes.communitySessionName,
+        builder: (context, state) => CommunitySessionPage(args: state.extra as CommunitySessionArgs),
       ),
       GoRoute(
         path: AppRoutes.history,

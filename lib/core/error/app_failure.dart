@@ -42,3 +42,18 @@ class StorageFailure extends AppFailure {
 class UnexpectedFailure extends AppFailure {
   const UnexpectedFailure(super.message);
 }
+
+/// A lookup found nothing (e.g. no room matches the entered code) — distinct
+/// from [NetworkFailure]/[UnexpectedFailure] because the caller's response
+/// is different: "check what you typed," not "try again."
+class NotFoundFailure extends AppFailure {
+  const NotFoundFailure(super.message);
+}
+
+/// A network-backed operation (Community Mode's Supabase calls) failed to
+/// even reach the server — no connectivity, timeout, DNS, etc. Distinct
+/// from [UnexpectedFailure] because the caller's response is different:
+/// "check your connection and retry," not "something is actually broken."
+class NetworkFailure extends AppFailure {
+  const NetworkFailure(super.message);
+}

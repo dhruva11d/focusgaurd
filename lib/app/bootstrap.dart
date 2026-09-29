@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../features/mode_selection/domain/entities/focus_mode.dart';
 import '../features/settings/domain/repositories/settings_repository.dart';
 import 'app.dart';
 import 'config/environment.dart';
@@ -21,12 +22,29 @@ import 'router/app_routes.dart';
 /// noticeably — and deciding the destination up front avoids a redirect
 /// racing an async check (either blocking navigation until it resolves, or
 /// flashing Home before bouncing to onboarding).
+///
+/// The Personal/Community mode gate follows the same pattern: once
+/// onboarding is done, a `null` [FocusMode] (never chosen) sends the user
+/// to Mode Selection; otherwise straight into whichever mode they last
+/// used. Neither this check nor anything else in `bootstrap` ever touches
+/// Supabase — only actually entering Community Mode does that.
 Future<void> bootstrap(Environment environment) async {
   WidgetsFlutterBinding.ensureInitialized();
   configureDependencies(environment);
 
-  final hasSeenOnboarding = await sl<SettingsRepository>().getHasSeenOnboarding();
-  final initialLocation = hasSeenOnboarding ? AppRoutes.home : AppRoutes.onboarding;
+  final settingsRepository = sl<SettingsRepository>();
+  final hasSeenOnboarding = await settingsRepository.getHasSeenOnboarding();
+  final initialLocation = hasSeenOnboarding
+      ? _homeLocationFor(await settingsRepository.getLastFocusMode())
+      : AppRoutes.onboarding;
 
   runApp(FocusGuardApp(initialLocation: initialLocation));
+}
+
+String _homeLocationFor(FocusMode? mode) {
+  return switch (mode) {
+    null => AppRoutes.modeSelection,
+    FocusMode.personal => AppRoutes.home,
+    FocusMode.community => AppRoutes.community,
+  };
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:untitled5/features/mode_selection/domain/entities/focus_mode.dart';
 import 'package:untitled5/features/settings/data/repositories/shared_preferences_settings_repository.dart';
 
 void main() {
@@ -100,6 +101,61 @@ void main() {
 
         final reader = SharedPreferencesSettingsRepository();
         expect(await reader.getHasSeenOnboarding(), isTrue);
+      });
+    });
+
+    group('last focus mode', () {
+      test('returns null when nothing has been persisted', () async {
+        final repository = SharedPreferencesSettingsRepository();
+
+        expect(await repository.getLastFocusMode(), isNull);
+      });
+
+      test('round-trips a persisted value', () async {
+        final repository = SharedPreferencesSettingsRepository();
+
+        await repository.setLastFocusMode(FocusMode.community);
+
+        expect(await repository.getLastFocusMode(), FocusMode.community);
+      });
+
+      test('persists across repository instances', () async {
+        final writer = SharedPreferencesSettingsRepository();
+        await writer.setLastFocusMode(FocusMode.personal);
+
+        final reader = SharedPreferencesSettingsRepository();
+        expect(await reader.getLastFocusMode(), FocusMode.personal);
+      });
+
+      test('an unrecognized stored value is ignored rather than throwing', () async {
+        SharedPreferences.setMockInitialValues({'settings.lastFocusMode': 'not-a-real-mode'});
+        final repository = SharedPreferencesSettingsRepository();
+
+        expect(await repository.getLastFocusMode(), isNull);
+      });
+    });
+
+    group('community display name', () {
+      test('returns null when nothing has been persisted', () async {
+        final repository = SharedPreferencesSettingsRepository();
+
+        expect(await repository.getCommunityDisplayName(), isNull);
+      });
+
+      test('round-trips a persisted value', () async {
+        final repository = SharedPreferencesSettingsRepository();
+
+        await repository.setCommunityDisplayName('Dhruva');
+
+        expect(await repository.getCommunityDisplayName(), 'Dhruva');
+      });
+
+      test('persists across repository instances', () async {
+        final writer = SharedPreferencesSettingsRepository();
+        await writer.setCommunityDisplayName('Dhruva');
+
+        final reader = SharedPreferencesSettingsRepository();
+        expect(await reader.getCommunityDisplayName(), 'Dhruva');
       });
     });
   });

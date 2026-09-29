@@ -14,6 +14,8 @@ String userFacingMessage(AppFailure failure) {
     CapabilityUnavailableFailure() => 'This isn\'t available on your device.',
     PermissionDeniedFailure() => 'FocusGuard needs a permission you haven\'t granted yet.',
     StorageFailure() => 'Something went wrong saving your data.',
+    NotFoundFailure() => 'Couldn\'t find that.',
+    NetworkFailure() => 'Couldn\'t connect. Check your internet connection and try again.',
     UnexpectedFailure() || AppFailure() => 'Something went wrong.',
   };
 }

@@ -63,7 +63,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
   Future<void> _finish() async {
     HapticFeedback.lightImpact();
     await widget.settingsRepository.setHasSeenOnboarding(true);
-    if (mounted) context.goNamed(AppRoutes.homeName);
+    if (mounted) context.goNamed(AppRoutes.modeSelectionName);
   }
 
   @override

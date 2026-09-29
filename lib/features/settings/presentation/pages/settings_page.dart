@@ -17,11 +17,12 @@ const int _fallbackDefaultMinutes = 25;
 
 /// Settings screen.
 ///
-/// "Appearance", "Focus" (default session duration), and "Notifications"
-/// are functional; Detection/Alarm/Calls sections (spec §17) are
-/// introduced alongside the features they configure, not stubbed out here
-/// ahead of time — e.g. alarm sound/duration/behavior controls belong here
-/// once `AlarmConfig`'s values are made user-configurable.
+/// "Appearance", "Focus" (default session duration), "Notifications", and
+/// "Mode" (Personal/Community switcher) are functional; Detection/Alarm/
+/// Calls sections (spec §17) are introduced alongside the features they
+/// configure, not stubbed out here ahead of time — e.g. alarm sound/
+/// duration/behavior controls belong here once `AlarmConfig`'s values are
+/// made user-configurable.
 ///
 /// The "Developer" section is gated by [kDebugMode]: sensor diagnostics
 /// (spec §27) is a development tool, not a user-facing feature, and must
@@ -72,6 +73,18 @@ class SettingsPage extends StatelessWidget {
             _NotificationSilencingSection(
               policyRepository: notificationPolicyRepository,
               settingsRepository: settingsRepository,
+            ),
+            const SizedBox(height: 32),
+            Text('Mode', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.swap_horiz_outlined),
+                title: const Text('Switch focus mode'),
+                subtitle: const Text('Personal or Community'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.goNamed(AppRoutes.modeSelectionName),
+              ),
             ),
             if (kDebugMode) ...[
               const SizedBox(height: 32),
