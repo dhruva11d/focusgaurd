@@ -60,6 +60,13 @@ class CommunityHomePage extends StatelessWidget {
                 subtitle: 'Enter a room with a 6-digit code.',
                 onTap: () => context.goNamed(AppRoutes.joinRoomName),
               ),
+              const SizedBox(height: 12),
+              _CommunityActionTile(
+                icon: Icons.history,
+                title: 'History',
+                subtitle: 'Your past community sessions.',
+                onTap: () => context.goNamed(AppRoutes.communityHistoryName),
+              ),
             ],
           ),
         ),

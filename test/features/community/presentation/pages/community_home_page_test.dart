@@ -39,6 +39,11 @@ void main() {
           name: AppRoutes.homeName,
           builder: (_, _) => const Placeholder(key: ValueKey('home')),
         ),
+        GoRoute(
+          path: AppRoutes.communityHistory,
+          name: AppRoutes.communityHistoryName,
+          builder: (_, _) => const Placeholder(key: ValueKey('communityHistory')),
+        ),
       ],
     );
     return MaterialApp.router(theme: AppTheme.dark(), routerConfig: router);
@@ -67,6 +72,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('joinRoom')), findsOneWidget);
+  });
+
+  testWidgets('tapping History navigates to the Community History screen', (tester) async {
+    await tester.pumpWidget(harness());
+
+    await tester.tap(find.text('History'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('communityHistory')), findsOneWidget);
   });
 
   testWidgets('Switch to Personal persists the mode and navigates to Home', (tester) async {

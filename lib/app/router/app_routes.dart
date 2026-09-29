@@ -35,6 +35,13 @@ abstract final class AppRoutes {
   static const String history = '/history';
   static const String historyName = 'history';
 
+  /// This device's own history across every room it's participated in
+  /// (spec Phase 11) — separate from Personal Mode's `history` above,
+  /// since the data shapes genuinely differ (a solo local session vs. a
+  /// shared, server-backed room session).
+  static const String communityHistory = '/community/history';
+  static const String communityHistoryName = 'communityHistory';
+
   static const String settings = '/settings';
   static const String settingsName = 'settings';
 

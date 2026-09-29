@@ -3,7 +3,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/error/app_failure.dart';
 import '../../../../core/error/result.dart';
+import '../../domain/entities/community_history_entry.dart';
 import '../../domain/entities/community_session.dart';
+import '../../domain/entities/participant_session_state.dart';
+import '../../domain/entities/participant_status.dart';
 import '../../domain/repositories/community_session_repository.dart';
 import '../supabase_client_provider.dart';
 
@@ -92,6 +95,93 @@ class SupabaseCommunitySessionRepository implements CommunitySessionRepository {
     } catch (e) {
       return _fail(NetworkFailure('Could not reach the server: $e'));
     }
+  }
+
+  @override
+  Future<Result<void>> updateParticipantState({
+    required String communitySessionId,
+    required String userId,
+    required ParticipantSessionState state,
+    int? violationCount,
+    DateTime? securedAt,
+    DateTime? completedAt,
+  }) async {
+    try {
+      final client = await _clientProvider.client();
+      final payload = <String, dynamic>{'state': state.toDbValue()};
+      if (violationCount != null) payload['violation_count'] = violationCount;
+      if (securedAt != null) payload['secured_at'] = securedAt.toIso8601String();
+      if (completedAt != null) payload['completed_at'] = completedAt.toIso8601String();
+
+      await client
+          .from('participant_sessions')
+          .update(payload)
+          .eq('community_session_id', communitySessionId)
+          .eq('user_id', userId);
+      return const Result.success(null);
+    } on PostgrestException catch (e) {
+      return _fail(UnexpectedFailure('Could not update participant state: ${e.message} (code: ${e.code})'));
+    } catch (e) {
+      return _fail(NetworkFailure('Could not reach the server: $e'));
+    }
+  }
+
+  @override
+  Future<Result<List<ParticipantStatus>>> getParticipantStates(String communitySessionId) async {
+    try {
+      final client = await _clientProvider.client();
+      final rows = await client
+          .from('participant_sessions')
+          .select('user_id, state, violation_count, profiles(display_name)')
+          .eq('community_session_id', communitySessionId)
+          .order('joined_at');
+
+      return Result.success(rows.map(_participantStatusFromRow).toList());
+    } on PostgrestException catch (e) {
+      return _fail(UnexpectedFailure('Could not load participant statuses: ${e.message} (code: ${e.code})'));
+    } catch (e) {
+      return _fail(NetworkFailure('Could not reach the server: $e'));
+    }
+  }
+
+  @override
+  Future<Result<List<CommunityHistoryEntry>>> getMyHistory() async {
+    try {
+      final client = await _clientProvider.client();
+      final rows = await client
+          .from('participant_sessions')
+          .select('state, violation_count, joined_at, completed_at, community_sessions(duration_seconds, rooms(name))')
+          .order('joined_at', ascending: false);
+
+      return Result.success(rows.map(_historyEntryFromRow).toList());
+    } on PostgrestException catch (e) {
+      return _fail(UnexpectedFailure('Could not load your history: ${e.message} (code: ${e.code})'));
+    } catch (e) {
+      return _fail(NetworkFailure('Could not reach the server: $e'));
+    }
+  }
+
+  CommunityHistoryEntry _historyEntryFromRow(Map<String, dynamic> row) {
+    final session = row['community_sessions'] as Map<String, dynamic>?;
+    final room = session?['rooms'] as Map<String, dynamic>?;
+    return CommunityHistoryEntry(
+      roomName: (room?['name'] as String?) ?? 'Unknown room',
+      joinedAt: DateTime.parse(row['joined_at'] as String),
+      completedAt: row['completed_at'] == null ? null : DateTime.parse(row['completed_at'] as String),
+      durationSeconds: (session?['duration_seconds'] as int?) ?? 0,
+      state: participantSessionStateFromDbValue(row['state'] as String),
+      violationCount: row['violation_count'] as int,
+    );
+  }
+
+  ParticipantStatus _participantStatusFromRow(Map<String, dynamic> row) {
+    final profile = row['profiles'] as Map<String, dynamic>?;
+    return ParticipantStatus(
+      userId: row['user_id'] as String,
+      displayName: (profile?['display_name'] as String?) ?? 'Unknown',
+      state: participantSessionStateFromDbValue(row['state'] as String),
+      violationCount: row['violation_count'] as int,
+    );
   }
 
   CommunitySession _sessionFromRow(Map<String, dynamic> row) => CommunitySession(

@@ -120,7 +120,7 @@ class _WaitingRoomPageState extends State<WaitingRoomPage> {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(userFacingMessage(failure)))),
     );
   }
-
+//
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;

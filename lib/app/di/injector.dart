@@ -14,6 +14,7 @@ import '../../features/community/data/supabase_client_provider.dart';
 import '../../features/community/domain/repositories/community_session_repository.dart';
 import '../../features/community/domain/repositories/identity_repository.dart';
 import '../../features/community/domain/repositories/room_repository.dart';
+import '../../features/community/presentation/cubit/community_focus_monitor_cubit.dart';
 import '../../features/focus_session/presentation/cubit/focus_session_cubit.dart';
 import '../../features/motion/data/repositories/sensors_plus_motion_sensor_repository.dart';
 import '../../features/motion/domain/repositories/motion_sensor_repository.dart';
@@ -118,5 +119,14 @@ void configureDependencies(Environment environment) {
   sl.registerLazySingleton<RoomRepository>(() => SupabaseRoomRepository(sl<SupabaseClientProvider>()));
   sl.registerLazySingleton<CommunitySessionRepository>(
     () => SupabaseCommunitySessionRepository(sl<SupabaseClientProvider>()),
+  );
+
+  // Screen-scoped (Phase 7), like `MotionDiagnosticsCubit` — reuses the
+  // exact same `PhysicalStateRepository`/`CallStateRepository`/
+  // `AlarmPlayer` registrations Personal Mode already has above. See
+  // `CommunityFocusMonitorCubit`'s doc comment for why it doesn't need
+  // `AlarmCubit`'s eager-singleton-observer pattern.
+  sl.registerFactory<CommunityFocusMonitorCubit>(
+    () => CommunityFocusMonitorCubit(sl<PhysicalStateRepository>(), sl<CallStateRepository>(), sl<AlarmPlayer>()),
   );
 }

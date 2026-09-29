@@ -4,6 +4,7 @@ import '../../features/focus_session/presentation/pages/focus_session_page.dart'
 import '../../features/focus_session/presentation/pages/session_setup_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/community/presentation/community_session_args.dart';
+import '../../features/community/presentation/pages/community_history_page.dart';
 import '../../features/community/presentation/pages/community_home_page.dart';
 import '../../features/community/presentation/pages/community_session_page.dart';
 import '../../features/community/presentation/pages/create_room_page.dart';
@@ -75,6 +76,11 @@ GoRouter buildAppRouter({String initialLocation = AppRoutes.home}) {
         path: AppRoutes.communitySession,
         name: AppRoutes.communitySessionName,
         builder: (context, state) => CommunitySessionPage(args: state.extra as CommunitySessionArgs),
+      ),
+      GoRoute(
+        path: AppRoutes.communityHistory,
+        name: AppRoutes.communityHistoryName,
+        builder: (context, state) => CommunityHistoryPage(),
       ),
       GoRoute(
         path: AppRoutes.history,
