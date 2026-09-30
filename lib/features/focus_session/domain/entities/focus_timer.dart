@@ -32,11 +32,19 @@ enum FocusTimerStatus {
 /// Immutable by design (spec §33: "immutable state where practical"): every
 /// method returns a new instance rather than mutating in place.
 class FocusTimer extends Equatable {
-  const FocusTimer._({required this.totalDuration, required this.remaining, required this.status});
+  const FocusTimer._({
+    required this.totalDuration,
+    required this.remaining,
+    required this.status,
+  });
 
   factory FocusTimer.initial(Duration totalDuration) {
     assert(totalDuration > Duration.zero, 'totalDuration must be positive');
-    return FocusTimer._(totalDuration: totalDuration, remaining: totalDuration, status: FocusTimerStatus.idle);
+    return FocusTimer._(
+      totalDuration: totalDuration,
+      remaining: totalDuration,
+      status: FocusTimerStatus.idle,
+    );
   }
 
   final Duration totalDuration;
@@ -63,7 +71,9 @@ class FocusTimer extends Equatable {
   /// Ends the countdown early. A no-op once already [FocusTimerStatus.completed]
   /// or [FocusTimerStatus.stopped] — a terminal status doesn't get overwritten.
   FocusTimer stop() {
-    if (status == FocusTimerStatus.completed || status == FocusTimerStatus.stopped) return this;
+    if (status == FocusTimerStatus.completed ||
+        status == FocusTimerStatus.stopped)
+      return this;
     return _copyWith(status: FocusTimerStatus.stopped);
   }
 
@@ -74,7 +84,10 @@ class FocusTimer extends Equatable {
     if (status != FocusTimerStatus.running) return this;
     final next = remaining - elapsed;
     if (next <= Duration.zero) {
-      return _copyWith(remaining: Duration.zero, status: FocusTimerStatus.completed);
+      return _copyWith(
+        remaining: Duration.zero,
+        status: FocusTimerStatus.completed,
+      );
     }
     return _copyWith(remaining: next);
   }

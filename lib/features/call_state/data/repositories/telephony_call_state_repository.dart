@@ -27,7 +27,8 @@ class TelephonyCallStateRepository implements CallStateRepository {
   TelephonyCallStateRepository({
     Stream<dynamic> Function()? rawEventStream,
     Future<bool> Function()? requestPermission,
-  }) : _rawEventStream = rawEventStream ?? _callStateChannel.receiveBroadcastStream,
+  }) : _rawEventStream =
+           rawEventStream ?? _callStateChannel.receiveBroadcastStream,
        _requestPermission = requestPermission ?? _requestReadPhoneState;
 
   final Stream<dynamic> Function() _rawEventStream;
@@ -47,25 +48,42 @@ class TelephonyCallStateRepository implements CallStateRepository {
           granted = await _requestPermission();
         } catch (error) {
           if (!controller.isClosed) {
-            controller.add(Result.failure(CapabilityUnavailableFailure('Could not request call permission: $error')));
+            controller.add(
+              Result.failure(
+                CapabilityUnavailableFailure(
+                  'Could not request call permission: $error',
+                ),
+              ),
+            );
           }
           return;
         }
 
         if (!granted) {
           if (!controller.isClosed) {
-            controller.add(const Result.failure(PermissionDeniedFailure('READ_PHONE_STATE was not granted.')));
+            controller.add(
+              const Result.failure(
+                PermissionDeniedFailure('READ_PHONE_STATE was not granted.'),
+              ),
+            );
           }
           return;
         }
 
         subscription = _rawEventStream().listen(
           (event) {
-            if (!controller.isClosed) controller.add(Result.success(_parse(event)));
+            if (!controller.isClosed)
+              controller.add(Result.success(_parse(event)));
           },
           onError: (Object error, StackTrace stackTrace) {
             if (!controller.isClosed) {
-              controller.add(Result.failure(CapabilityUnavailableFailure('Call state unavailable: $error')));
+              controller.add(
+                Result.failure(
+                  CapabilityUnavailableFailure(
+                    'Call state unavailable: $error',
+                  ),
+                ),
+              );
             }
           },
         );

@@ -16,6 +16,7 @@ import '../../../background_execution/fake_foreground_service_controller.dart';
 import '../../../call_state/fake_call_state_repository.dart';
 import '../../../physical_state/fake_physical_state_repository.dart';
 import '../../../settings/fake_settings_repository.dart';
+import '../../../../pump_helpers.dart';
 
 /// End-to-end (widget-level) coverage of the setup → placement → active →
 /// completion flow, driven by a fake [PhysicalStateRepository] since no
@@ -125,7 +126,7 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      expect(find.text('Focus Active'), findsOneWidget);
+      expect(find.text('Monitoring'), findsOneWidget);
       expect(find.text('25:00'), findsOneWidget);
 
       await cubit.close();
@@ -203,7 +204,7 @@ void main() {
       );
       await tester.pump();
       await tester.pump();
-      expect(find.text('Focus Active'), findsOneWidget);
+      expect(find.text('Monitoring'), findsOneWidget);
 
       repository.controller.add(
         const PhysicalStateReading(state: PhysicalState.pickupCandidate),
@@ -211,7 +212,7 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      expect(find.text('Focus Interrupted'), findsOneWidget);
+      expect(find.text('Your phone was picked up'), findsOneWidget);
       expect(find.text('Your phone was picked up'), findsOneWidget);
       expect(find.text('Place your phone face-down to resume'), findsOneWidget);
 
@@ -221,7 +222,7 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      expect(find.text('Focus Active'), findsOneWidget);
+      expect(find.text('Monitoring'), findsOneWidget);
 
       await cubit.close();
     },
@@ -249,12 +250,12 @@ void main() {
       );
       await tester.pump();
       await tester.pump();
-      expect(find.text('Focus Interrupted'), findsOneWidget);
+      expect(find.text('Your phone was picked up'), findsOneWidget);
 
       await tester.tap(find.text('End Session'));
-      await tester.pumpAndSettle();
+      await pumpSettled(tester);
       await tester.tap(find.text('End Session').last);
-      await tester.pumpAndSettle();
+      await pumpSettled(tester);
 
       expect(find.text('Session Ended Early'), findsOneWidget);
       expect(find.text('1 violation'), findsOneWidget);
@@ -279,9 +280,9 @@ void main() {
       await tester.pump();
 
       await tester.tap(find.text('End Session'));
-      await tester.pumpAndSettle();
+      await pumpSettled(tester);
       await tester.tap(find.text('End Session').last);
-      await tester.pumpAndSettle();
+      await pumpSettled(tester);
 
       expect(find.text('Session Ended Early'), findsOneWidget);
       // endSession() cancelled the ticker — nothing left to close.

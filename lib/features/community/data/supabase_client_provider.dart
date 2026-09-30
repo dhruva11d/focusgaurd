@@ -17,7 +17,10 @@ class SupabaseClientProvider {
   final Environment _environment;
 
   Future<SupabaseClient> client() async {
-    await Supabase.initialize(url: _environment.supabaseUrl, publishableKey: _environment.supabaseKey);
+    await Supabase.initialize(
+      url: _environment.supabaseUrl,
+      publishableKey: _environment.supabaseKey,
+    );
     return Supabase.instance.client;
   }
 }

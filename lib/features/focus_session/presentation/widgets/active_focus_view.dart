@@ -4,6 +4,8 @@ import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/error/user_facing_message.dart';
+import '../../../../design/fade_slide_in.dart';
+import '../../../../design/hero_card.dart';
 import '../../../../design/phone_visualization.dart';
 import '../cubit/focus_session_state.dart';
 import 'end_session_button.dart';
@@ -27,7 +29,10 @@ class ActiveFocusView extends StatelessWidget {
   double get _progress {
     if (state.totalDuration == Duration.zero) return 0;
     final elapsed = state.totalDuration - state.remaining;
-    return (elapsed.inMilliseconds / state.totalDuration.inMilliseconds).clamp(0, 1);
+    return (elapsed.inMilliseconds / state.totalDuration.inMilliseconds).clamp(
+      0,
+      1,
+    );
   }
 
   @override
@@ -35,9 +40,11 @@ class ActiveFocusView extends StatelessWidget {
     final palette = context.palette;
     final monitoringFailure = state.physicalState.failure;
 
+    // No AppBar: the design doc calls this a "dedicated focus environment"
+    // that shouldn't carry navigation chrome — leaving is always through
+    // the confirmed EndSessionButton/PopScope path, never a bare back arrow.
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(title: const Text('Focus Active')),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -48,40 +55,64 @@ class ActiveFocusView extends StatelessWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    SizedBox(
-                      width: 220,
-                      height: 220,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          SizedBox(
-                            width: 220,
-                            height: 220,
-                            // Deliberately not animated: this rebuilds on every
-                            // tick from FocusSessionCubit's real Timer, which
-                            // runs on the wall clock even inside widget tests
-                            // (only 50ms apart there, to keep tests fast). Any
-                            // implicit animation whose target moves faster than
-                            // it can settle never quiesces, which hangs
-                            // `pumpAndSettle` — the same class of bug as the
-                            // indeterminate-spinner issue hit in Phases 4/9/10.
-                            child: CircularProgressIndicator(
-                              value: _progress,
-                              strokeWidth: 3,
-                              strokeCap: StrokeCap.round,
-                              backgroundColor: palette.hairline,
-                              valueColor: AlwaysStoppedAnimation(palette.accent),
-                            ),
+                    // `FadeSlideIn` is stateful and sits at a stable slot
+                    // in this tree, so it plays its entrance exactly once
+                    // on first build and then just renders at rest on
+                    // every subsequent per-second rebuild — see its doc
+                    // comment and this view's own note above about why
+                    // that per-second rebuild can never carry an
+                    // ongoing/repeating animation.
+                    FadeSlideIn(
+                      child: HeroCard(
+                        padding: const EdgeInsets.all(AppSpacing.xxl),
+                        child: SizedBox(
+                          width: 220,
+                          height: 220,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              SizedBox(
+                                width: 220,
+                                height: 220,
+                                // Deliberately not animated: this rebuilds on every
+                                // tick from FocusSessionCubit's real Timer, which
+                                // runs on the wall clock even inside widget tests
+                                // (only 50ms apart there, to keep tests fast). Any
+                                // implicit animation whose target moves faster than
+                                // it can settle never quiesces, which hangs
+                                // `pumpAndSettle` — the same class of bug as the
+                                // indeterminate-spinner issue hit in Phases 4/9/10.
+                                child: CircularProgressIndicator(
+                                  value: _progress,
+                                  strokeWidth: 3,
+                                  strokeCap: StrokeCap.round,
+                                  backgroundColor: palette.heroBorder,
+                                  valueColor: AlwaysStoppedAnimation(
+                                    palette.accent,
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                formatDuration(state.remaining),
+                                style: AppTypography.timer(
+                                  palette.heroOnSurface,
+                                ),
+                              ),
+                            ],
                           ),
-                          Text(formatDuration(state.remaining), style: AppTypography.timer(palette.onSurface)),
-                        ],
+                        ),
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.lg),
-                    PhoneVisualization(state: PhoneVisualState.secure, size: 76),
+                    const SizedBox(height: AppSpacing.xl),
+                    PhoneVisualization(
+                      state: PhoneVisualState.secure,
+                      size: 76,
+                    ),
                     const SizedBox(height: AppSpacing.lg),
                     Text(
-                      monitoringFailure != null ? 'Monitoring unavailable' : 'Monitoring',
+                      monitoringFailure != null
+                          ? 'Monitoring unavailable'
+                          : 'Monitoring',
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     const SizedBox(height: AppSpacing.xs),
@@ -90,7 +121,9 @@ class ActiveFocusView extends StatelessWidget {
                           ? userFacingMessage(monitoringFailure)
                           : phoneStateLabel(state.physicalState.state),
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: monitoringFailure != null ? palette.violation : palette.onSurfaceMuted,
+                        color: monitoringFailure != null
+                            ? palette.violation
+                            : palette.onSurfaceMuted,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.xl),

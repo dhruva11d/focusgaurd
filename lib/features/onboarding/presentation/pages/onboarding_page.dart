@@ -4,10 +4,20 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/di/injector.dart';
 import '../../../../app/router/app_routes.dart';
+import '../../../../app/theme/app_motion.dart';
+import '../../../../app/theme/app_palette.dart';
+import '../../../../app/theme/app_spacing.dart';
+import '../../../../design/ambient_background.dart';
+import '../../../../design/fade_slide_in.dart';
+import '../../../../design/primary_action_button.dart';
 import '../../../settings/domain/repositories/settings_repository.dart';
 
 class _OnboardingSlide {
-  const _OnboardingSlide({required this.icon, required this.title, required this.body});
+  const _OnboardingSlide({
+    required this.icon,
+    required this.title,
+    required this.body,
+  });
 
   final IconData icon;
   final String title;
@@ -18,17 +28,20 @@ const _slides = [
   _OnboardingSlide(
     icon: Icons.screen_rotation_alt_outlined,
     title: 'Place your phone face-down',
-    body: 'Start a focus session, then place your phone face-down and leave it — that\'s what arms monitoring.',
+    body:
+        'Start a focus session, then place your phone face-down and leave it — that\'s what arms monitoring.',
   ),
   _OnboardingSlide(
     icon: Icons.notifications_active_outlined,
     title: 'Pick it up, and we\'ll know',
-    body: 'If you pick up or turn over your phone during a session, FocusGuard sounds an alarm to bring you back.',
+    body:
+        'If you pick up or turn over your phone during a session, FocusGuard sounds an alarm to bring you back.',
   ),
   _OnboardingSlide(
     icon: Icons.phone_in_talk_outlined,
     title: 'Calls always get through',
-    body: 'Answering or being on a call never triggers the alarm — you can always reach for your phone for that.',
+    body:
+        'Answering or being on a call never triggers the alarm — you can always reach for your phone for that.',
   ),
 ];
 
@@ -68,58 +81,75 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final isLastPage = _page == _slides.length - 1;
 
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            Align(
-              alignment: Alignment.topRight,
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: TextButton(onPressed: _finish, child: const Text('Skip')),
+    return AmbientBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          child: Column(
+            children: [
+              Align(
+                alignment: Alignment.topRight,
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.sm),
+                  child: TextButton(
+                    onPressed: _finish,
+                    child: const Text('Skip'),
+                  ),
+                ),
               ),
-            ),
-            Expanded(
-              child: PageView.builder(
-                controller: _controller,
-                itemCount: _slides.length,
-                onPageChanged: (page) => setState(() => _page = page),
-                itemBuilder: (context, index) => _SlideView(slide: _slides[index]),
+              Expanded(
+                child: PageView.builder(
+                  controller: _controller,
+                  itemCount: _slides.length,
+                  onPageChanged: (page) => setState(() => _page = page),
+                  itemBuilder: (context, index) =>
+                      _SlideView(slide: _slides[index]),
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < _slides.length; i++)
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      margin: const EdgeInsets.symmetric(horizontal: 4),
-                      width: i == _page ? 20 : 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: i == _page
-                            ? Theme.of(context).colorScheme.primary
-                            : Theme.of(context).colorScheme.outlineVariant,
-                        borderRadius: BorderRadius.circular(4),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    for (var i = 0; i < _slides.length; i++)
+                      AnimatedContainer(
+                        duration: AppMotion.medium,
+                        curve: AppMotion.mediumCurve,
+                        margin: const EdgeInsets.symmetric(horizontal: 4),
+                        width: i == _page ? 22 : 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: i == _page ? palette.accent : palette.hairline,
+                          borderRadius: const BorderRadius.all(
+                            Radius.circular(AppRadii.pill),
+                          ),
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-              child: FilledButton(
-                onPressed: isLastPage
-                    ? _finish
-                    : () => _controller.nextPage(duration: const Duration(milliseconds: 250), curve: Curves.easeOut),
-                child: Text(isLastPage ? 'Get Started' : 'Next'),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.xl,
+                  0,
+                  AppSpacing.xl,
+                  AppSpacing.xl,
+                ),
+                child: PrimaryActionButton(
+                  label: isLastPage ? 'Get Started' : 'Next',
+                  onPressed: isLastPage
+                      ? _finish
+                      : () => _controller.nextPage(
+                          duration: AppMotion.medium,
+                          curve: AppMotion.mediumCurve,
+                        ),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -133,21 +163,49 @@ class _SlideView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 32),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(slide.icon, size: 96, color: Theme.of(context).colorScheme.primary),
-          const SizedBox(height: 32),
-          Text(slide.title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall),
-          const SizedBox(height: 12),
-          Text(
-            slide.body,
-            textAlign: TextAlign.center,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.outline),
+          Container(
+            width: 160,
+            height: 160,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(
+                colors: [
+                  palette.accent.withValues(alpha: 0.28),
+                  palette.accent.withValues(alpha: 0.04),
+                ],
+              ),
+            ),
+            child: Icon(slide.icon, size: 64, color: palette.accent),
+          ),
+          const SizedBox(height: AppSpacing.xxl),
+          // Each slide is a freshly-built subtree as the user swipes to
+          // it (PageView.builder), so this entrance plays once per slide
+          // rather than once for the whole page — the one moment on this
+          // screen worth a deliberate "content has arrived" cue.
+          FadeSlideIn(
+            child: Column(
+              children: [
+                Text(
+                  slide.title,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  slide.body,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: palette.onSurfaceMuted,
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),

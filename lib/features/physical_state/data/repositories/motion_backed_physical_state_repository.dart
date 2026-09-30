@@ -31,13 +31,18 @@ class MotionBackedPhysicalStateRepository implements PhysicalStateRepository {
         final detector = PhysicalStateDetector();
 
         accelSub = _motionSensorRepository.accelerometer.listen((result) {
-          if (!controller.isClosed) controller.add(detector.onAccelerometer(result));
+          if (!controller.isClosed)
+            controller.add(detector.onAccelerometer(result));
         });
-        userAccelSub = _motionSensorRepository.userAccelerometer.listen((result) {
-          if (!controller.isClosed) controller.add(detector.onUserAccelerometer(result));
+        userAccelSub = _motionSensorRepository.userAccelerometer.listen((
+          result,
+        ) {
+          if (!controller.isClosed)
+            controller.add(detector.onUserAccelerometer(result));
         });
         gyroSub = _motionSensorRepository.gyroscope.listen((result) {
-          if (!controller.isClosed) controller.add(detector.onGyroscope(result));
+          if (!controller.isClosed)
+            controller.add(detector.onGyroscope(result));
         });
       },
       onCancel: () {

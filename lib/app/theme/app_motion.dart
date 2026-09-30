@@ -23,4 +23,11 @@ abstract final class AppMotion {
   /// should barely consciously notice it moving at all.
   static const Duration ambient = Duration(seconds: 16);
   static const Curve ambientCurve = Curves.easeInOutSine;
+
+  /// The same drift, further slowed for screens the doc calls a
+  /// "dedicated focus environment" (the running/violation focus states):
+  /// "Focus mode should reduce motion... the background should become
+  /// visually quieter." Still alive, just within the doc's "extremely
+  /// subtle: 20-60s+" band rather than its faster "very slow" one.
+  static const Duration ambientCalm = Duration(seconds: 48);
 }

@@ -7,7 +7,11 @@ import '../domain/entities/room.dart';
 /// duration) — `null` for a participant arriving via Join Room, who has
 /// no "Start Session" action to need it for.
 class WaitingRoomArgs {
-  const WaitingRoomArgs({required this.room, required this.currentUserId, this.hostDurationSeconds});
+  const WaitingRoomArgs({
+    required this.room,
+    required this.currentUserId,
+    this.hostDurationSeconds,
+  });
 
   final Room room;
   final String currentUserId;

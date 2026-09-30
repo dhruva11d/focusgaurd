@@ -3,6 +3,12 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/di/injector.dart';
 import '../../../../app/router/app_routes.dart';
+import '../../../../app/theme/app_gradients.dart';
+import '../../../../app/theme/app_spacing.dart';
+import '../../../../design/ambient_background.dart';
+import '../../../../design/fade_slide_in.dart';
+import '../../../../design/glow_action_tile.dart';
+import '../../../../design/section_label.dart';
 import '../../../settings/domain/repositories/settings_repository.dart';
 import '../../domain/entities/focus_mode.dart';
 
@@ -26,60 +32,52 @@ class ModeSelectionPage extends StatelessWidget {
   Future<void> _choose(BuildContext context, FocusMode mode) async {
     await settingsRepository.setLastFocusMode(mode);
     if (!context.mounted) return;
-    context.goNamed(mode == FocusMode.personal ? AppRoutes.homeName : AppRoutes.communityName);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('FocusGuard')),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Choose your focus mode', style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 20),
-              _ModeTile(
-                icon: Icons.person_outline,
-                title: 'Personal',
-                subtitle: 'Focus privately on your own.',
-                onTap: () => _choose(context, FocusMode.personal),
-              ),
-              const SizedBox(height: 12),
-              _ModeTile(
-                icon: Icons.groups_outlined,
-                title: 'Community',
-                subtitle: 'Focus together with a class, group, or team.',
-                onTap: () => _choose(context, FocusMode.community),
-              ),
-            ],
-          ),
-        ),
-      ),
+    context.goNamed(
+      mode == FocusMode.personal ? AppRoutes.homeName : AppRoutes.communityName,
     );
   }
-}
-
-class _ModeTile extends StatelessWidget {
-  const _ModeTile({required this.icon, required this.title, required this.subtitle, required this.onTap});
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: ListTile(
-        contentPadding: const EdgeInsets.all(16),
-        leading: Icon(icon, size: 32, color: Theme.of(context).colorScheme.primary),
-        title: Text(title, style: Theme.of(context).textTheme.titleMedium),
-        subtitle: Text(subtitle),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: onTap,
+    return AmbientBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(title: const Text('FocusGuard')),
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.xl),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SectionLabel('Choose your focus mode'),
+                const SizedBox(height: AppSpacing.lg),
+                FadeSlideIn(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      GlowActionTile(
+                        icon: Icons.person_outline,
+                        title: 'Personal',
+                        subtitle: 'Focus privately on your own.',
+                        gradientColors: AppGradients.accent,
+                        onTap: () => _choose(context, FocusMode.personal),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      GlowActionTile(
+                        icon: Icons.groups_outlined,
+                        title: 'Community',
+                        subtitle:
+                            'Focus together with a class, group, or team.',
+                        gradientColors: AppGradients.accent,
+                        onTap: () => _choose(context, FocusMode.community),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

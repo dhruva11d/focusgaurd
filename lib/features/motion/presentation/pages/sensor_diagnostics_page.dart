@@ -27,11 +27,20 @@ class SensorDiagnosticsPage extends StatelessWidget {
                 children: [
                   _PhysicalStateCard(reading: state.physicalState),
                   const SizedBox(height: 12),
-                  _ChannelCard(title: 'Accelerometer', diagnostics: state.accelerometer),
+                  _ChannelCard(
+                    title: 'Accelerometer',
+                    diagnostics: state.accelerometer,
+                  ),
                   const SizedBox(height: 12),
-                  _ChannelCard(title: 'User Accelerometer', diagnostics: state.userAccelerometer),
+                  _ChannelCard(
+                    title: 'User Accelerometer',
+                    diagnostics: state.userAccelerometer,
+                  ),
                   const SizedBox(height: 12),
-                  _ChannelCard(title: 'Gyroscope', diagnostics: state.gyroscope),
+                  _ChannelCard(
+                    title: 'Gyroscope',
+                    diagnostics: state.gyroscope,
+                  ),
                 ],
               );
             },
@@ -61,9 +70,9 @@ class _PhysicalStateCard extends StatelessWidget {
           children: [
             Text(
               'Physical State',
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: scheme.onSecondaryContainer),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: scheme.onSecondaryContainer,
+              ),
             ),
             const SizedBox(height: 4),
             Text(
@@ -76,7 +85,10 @@ class _PhysicalStateCard extends StatelessWidget {
             if (failure != null)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
-                child: Text(failure.message, style: TextStyle(color: scheme.error)),
+                child: Text(
+                  failure.message,
+                  style: TextStyle(color: scheme.error),
+                ),
               ),
           ],
         ),
@@ -106,7 +118,10 @@ class _ChannelCard<T extends Vector3Sample> extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+                  child: Text(
+                    title,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                 ),
                 if (diagnostics.isStale)
                   Icon(Icons.circle, size: 10, color: scheme.outline)
@@ -134,7 +149,10 @@ class _ChannelCard<T extends Vector3Sample> extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
                   'Stale — no recent data',
-                  style: TextStyle(color: scheme.outline, fontStyle: FontStyle.italic),
+                  style: TextStyle(
+                    color: scheme.outline,
+                    fontStyle: FontStyle.italic,
+                  ),
                 ),
               ),
           ],

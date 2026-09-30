@@ -49,9 +49,14 @@ import 'community_focus_monitor_state.dart';
 /// exactly when there's something to watch, so it can just call
 /// [AlarmPlayer] itself. Same [AlarmConfig.maxDuration] safety cap.
 class CommunityFocusMonitorCubit extends Cubit<CommunityFocusMonitorState> {
-  CommunityFocusMonitorCubit(this._physicalStateRepository, this._callStateRepository, this._alarmPlayer)
-    : super(const CommunityFocusMonitorState()) {
-    _physicalStateSub = _physicalStateRepository.physicalState.listen(_onPhysicalStateReading);
+  CommunityFocusMonitorCubit(
+    this._physicalStateRepository,
+    this._callStateRepository,
+    this._alarmPlayer,
+  ) : super(const CommunityFocusMonitorState()) {
+    _physicalStateSub = _physicalStateRepository.physicalState.listen(
+      _onPhysicalStateReading,
+    );
     _callStateSub = _callStateRepository.callState.listen(_onCallStateReading);
   }
 
@@ -73,9 +78,13 @@ class CommunityFocusMonitorCubit extends Cubit<CommunityFocusMonitorState> {
 
   void _onCallStateReading(Result<CallState> result) {
     final previous = _lastKnownCallState;
-    _lastKnownCallState = result.fold((callState) => callState, (failure) => CallState.none);
+    _lastKnownCallState = result.fold(
+      (callState) => callState,
+      (failure) => CallState.none,
+    );
 
-    final callJustEnded = previous != CallState.none && _lastKnownCallState == CallState.none;
+    final callJustEnded =
+        previous != CallState.none && _lastKnownCallState == CallState.none;
     if (callJustEnded) {
       _awaitingPostCallRearm = true;
     }
@@ -86,26 +95,55 @@ class CommunityFocusMonitorCubit extends Cubit<CommunityFocusMonitorState> {
       _awaitingPostCallRearm = false;
     }
 
-    if (state.status == CommunityMonitorStatus.waitingForPlacement && reading.state == PhysicalState.faceDown) {
-      emit(state.copyWith(status: CommunityMonitorStatus.arming, physicalState: reading));
-      emit(state.copyWith(status: CommunityMonitorStatus.secured, physicalState: reading));
+    if (state.status == CommunityMonitorStatus.waitingForPlacement &&
+        reading.state == PhysicalState.faceDown) {
+      emit(
+        state.copyWith(
+          status: CommunityMonitorStatus.arming,
+          physicalState: reading,
+        ),
+      );
+      emit(
+        state.copyWith(
+          status: CommunityMonitorStatus.secured,
+          physicalState: reading,
+        ),
+      );
       return;
     }
 
-    if (state.status == CommunityMonitorStatus.secured && isFocusViolation(reading.state)) {
-      final exempt = isCallExempt(_lastKnownCallState) || _awaitingPostCallRearm;
+    if (state.status == CommunityMonitorStatus.secured &&
+        isFocusViolation(reading.state)) {
+      final exempt =
+          isCallExempt(_lastKnownCallState) || _awaitingPostCallRearm;
       if (exempt) {
-        emit(state.copyWith(physicalState: reading, callExemptionCount: state.callExemptionCount + 1));
+        emit(
+          state.copyWith(
+            physicalState: reading,
+            callExemptionCount: state.callExemptionCount + 1,
+          ),
+        );
       } else {
         _startViolation(reading);
       }
       return;
     }
 
-    if (state.status == CommunityMonitorStatus.violation && reading.state == PhysicalState.faceDown) {
-      emit(state.copyWith(status: CommunityMonitorStatus.resuming, physicalState: reading));
+    if (state.status == CommunityMonitorStatus.violation &&
+        reading.state == PhysicalState.faceDown) {
+      emit(
+        state.copyWith(
+          status: CommunityMonitorStatus.resuming,
+          physicalState: reading,
+        ),
+      );
       _stopAlarm();
-      emit(state.copyWith(status: CommunityMonitorStatus.secured, physicalState: reading));
+      emit(
+        state.copyWith(
+          status: CommunityMonitorStatus.secured,
+          physicalState: reading,
+        ),
+      );
       return;
     }
 

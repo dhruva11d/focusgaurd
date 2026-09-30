@@ -6,6 +6,7 @@ import 'package:untitled5/app/theme/app_theme.dart';
 import 'package:untitled5/features/onboarding/presentation/pages/onboarding_page.dart';
 
 import '../../../settings/fake_settings_repository.dart';
+import '../../../../pump_helpers.dart';
 
 void main() {
   late FakeSettingsRepository settingsRepository;
@@ -44,11 +45,11 @@ void main() {
     await tester.pumpWidget(harness());
 
     await tester.tap(find.text('Next'));
-    await tester.pumpAndSettle();
+    await pumpSettled(tester);
     expect(find.text('Pick it up, and we\'ll know'), findsOneWidget);
 
     await tester.tap(find.text('Next'));
-    await tester.pumpAndSettle();
+    await pumpSettled(tester);
     expect(find.text('Calls always get through'), findsOneWidget);
     expect(find.text('Get Started'), findsOneWidget);
   });
@@ -57,12 +58,12 @@ void main() {
     await tester.pumpWidget(harness());
 
     await tester.tap(find.text('Next'));
-    await tester.pumpAndSettle();
+    await pumpSettled(tester);
     await tester.tap(find.text('Next'));
-    await tester.pumpAndSettle();
+    await pumpSettled(tester);
 
     await tester.tap(find.text('Get Started'));
-    await tester.pumpAndSettle();
+    await pumpSettled(tester);
 
     expect(settingsRepository.storedHasSeenOnboarding, isTrue);
     expect(find.byType(Placeholder), findsOneWidget);
@@ -72,7 +73,7 @@ void main() {
     await tester.pumpWidget(harness());
 
     await tester.tap(find.text('Skip'));
-    await tester.pumpAndSettle();
+    await pumpSettled(tester);
 
     expect(settingsRepository.storedHasSeenOnboarding, isTrue);
     expect(find.byType(Placeholder), findsOneWidget);

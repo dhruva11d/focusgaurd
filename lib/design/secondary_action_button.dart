@@ -12,12 +12,19 @@ import 'glass_surface.dart';
 ///
 /// [tint] lets a specific action borrow a semantic color (e.g. the
 /// violation red for a "Stop Alarm" action) while keeping the same shape
-/// language.
+/// language. [onPressed] is nullable for the same reason as
+/// [PrimaryActionButton]'s — `null` renders a disabled state instead of
+/// callers faking it with a no-op callback.
 class SecondaryActionButton extends StatefulWidget {
-  const SecondaryActionButton({super.key, required this.label, required this.onPressed, this.tint});
+  const SecondaryActionButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.tint,
+  });
 
   final String label;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final Color? tint;
 
   @override
@@ -27,29 +34,43 @@ class SecondaryActionButton extends StatefulWidget {
 class _SecondaryActionButtonState extends State<SecondaryActionButton> {
   bool _pressed = false;
 
+  bool get _enabled => widget.onPressed != null;
+
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final color = widget.tint ?? palette.onSurface;
+    final color = _enabled
+        ? (widget.tint ?? palette.onSurface)
+        : palette.onSurfaceFaint;
     return GestureDetector(
-      onTapDown: (_) => setState(() => _pressed = true),
-      onTapUp: (_) => setState(() => _pressed = false),
-      onTapCancel: () => setState(() => _pressed = false),
+      onTapDown: _enabled ? (_) => setState(() => _pressed = true) : null,
+      onTapUp: _enabled ? (_) => setState(() => _pressed = false) : null,
+      onTapCancel: _enabled ? () => setState(() => _pressed = false) : null,
       onTap: widget.onPressed,
-      child: AnimatedScale(
-        scale: _pressed ? 0.97 : 1,
+      child: AnimatedOpacity(
+        opacity: _enabled ? 1 : 0.45,
         duration: AppMotion.fast,
         curve: AppMotion.fastCurve,
-        child: SizedBox(
-          height: 52,
-          child: GlassSurface(
-            borderRadius: const BorderRadius.all(Radius.circular(AppRadii.pill)),
-            borderColor: color.withValues(alpha: _pressed ? 0.5 : 0.3),
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-            child: Center(
-              child: Text(
-                widget.label,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(color: color, letterSpacing: -0.1),
+        child: AnimatedScale(
+          scale: _pressed ? 0.97 : 1,
+          duration: AppMotion.fast,
+          curve: AppMotion.fastCurve,
+          child: SizedBox(
+            height: 52,
+            child: GlassSurface(
+              borderRadius: const BorderRadius.all(
+                Radius.circular(AppRadii.pill),
+              ),
+              borderColor: color.withValues(alpha: _pressed ? 0.5 : 0.3),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+              child: Center(
+                child: Text(
+                  widget.label,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: color,
+                    letterSpacing: -0.1,
+                  ),
+                ),
               ),
             ),
           ),

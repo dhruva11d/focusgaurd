@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'app_palette.dart';
 import 'app_spacing.dart';
@@ -11,10 +12,10 @@ import 'app_typography.dart';
 /// tokens directly — that keeps light/dark switching automatic and keeps
 /// color decisions out of widget code.
 ///
-/// Dark is the primary, fully-realized visual direction (spec Part 6); the
-/// light theme carries the same [AppPalette] roles onto a lighter base so
-/// the Appearance setting keeps working, without a from-scratch second
-/// design pass.
+/// Light is the primary, fully-realized visual direction (see
+/// [AppColors]'s doc comment); the dark theme carries the same
+/// [AppPalette] roles onto a near-black base so the Appearance setting's
+/// Dark option keeps working, without a from-scratch second design pass.
 abstract final class AppTheme {
   static ThemeData light() => _base(AppPalette.light(), Brightness.light);
 
@@ -29,7 +30,10 @@ abstract final class AppTheme {
       primary: palette.accent,
       error: palette.violation,
     );
-    final textTheme = AppTypography.textTheme(palette.onSurface, palette.onSurfaceMuted);
+    final textTheme = AppTypography.textTheme(
+      palette.onSurface,
+      palette.onSurfaceMuted,
+    );
 
     return ThemeData(
       useMaterial3: true,
@@ -46,26 +50,53 @@ abstract final class AppTheme {
         elevation: 0,
         centerTitle: false,
         titleTextStyle: textTheme.titleMedium,
+        // Left unset, AppBar estimates status-bar icon brightness from
+        // its own `backgroundColor`, which is `Colors.transparent` here
+        // — computed as black, so it always picks light (white) icons.
+        // That's invisible against this app's light-first background, so
+        // it's pinned explicitly to the *theme's* brightness instead (see
+        // doc §32, "System bars during dark/light surfaces").
+        systemOverlayStyle: brightness == Brightness.light
+            ? SystemUiOverlayStyle.dark
+            : SystemUiOverlayStyle.light,
       ),
-      dividerTheme: DividerThemeData(color: palette.hairline, thickness: 1, space: 1),
-      textSelectionTheme: TextSelectionThemeData(cursorColor: palette.accent, selectionHandleColor: palette.accent),
-      sliderTheme: SliderThemeData(activeTrackColor: palette.accent, thumbColor: palette.accent),
+      dividerTheme: DividerThemeData(
+        color: palette.hairline,
+        thickness: 1,
+        space: 1,
+      ),
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: palette.accent,
+        selectionHandleColor: palette.accent,
+      ),
+      sliderTheme: SliderThemeData(
+        activeTrackColor: palette.accent,
+        thumbColor: palette.accent,
+      ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected) ? palette.accent : palette.onSurfaceFaint,
+          (states) => states.contains(WidgetState.selected)
+              ? palette.accent
+              : palette.onSurfaceFaint,
         ),
         trackColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected) ? palette.accent.withValues(alpha: 0.35) : palette.hairline,
+          (states) => states.contains(WidgetState.selected)
+              ? palette.accent.withValues(alpha: 0.35)
+              : palette.hairline,
         ),
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
           side: WidgetStatePropertyAll(BorderSide(color: palette.hairline)),
           backgroundColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.selected) ? palette.accent.withValues(alpha: 0.18) : Colors.transparent,
+            (states) => states.contains(WidgetState.selected)
+                ? palette.accent.withValues(alpha: 0.18)
+                : Colors.transparent,
           ),
           foregroundColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.selected) ? palette.accent : palette.onSurfaceMuted,
+            (states) => states.contains(WidgetState.selected)
+                ? palette.accent
+                : palette.onSurfaceMuted,
           ),
         ),
       ),
@@ -80,7 +111,9 @@ abstract final class AppTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: palette.surfaceRaised,
         surfaceTintColor: Colors.transparent,
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(AppRadii.md))),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(AppRadii.md)),
+        ),
       ),
       extensions: [palette],
     );

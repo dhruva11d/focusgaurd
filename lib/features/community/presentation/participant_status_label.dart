@@ -8,9 +8,14 @@ import '../domain/entities/participant_session_state.dart';
 /// inconsistent wording for the same states. Mirrors
 /// `format_session_record.dart`'s "shared formatting helpers" reasoning
 /// for Personal Mode's history.
-(String, Color) participantStatusLabel(ParticipantSessionState state, ColorScheme scheme) => switch (state) {
-  ParticipantSessionState.joined || ParticipantSessionState.preparing => ('Preparing', scheme.outline),
-  ParticipantSessionState.secured || ParticipantSessionState.focusing => ('Focused', scheme.primary),
+(String, Color) participantStatusLabel(
+  ParticipantSessionState state,
+  ColorScheme scheme,
+) => switch (state) {
+  ParticipantSessionState.joined ||
+  ParticipantSessionState.preparing => ('Preparing', scheme.outline),
+  ParticipantSessionState.secured ||
+  ParticipantSessionState.focusing => ('Focused', scheme.primary),
   ParticipantSessionState.violation => ('Phone picked up', scheme.error),
   ParticipantSessionState.callActive => ('On a call', scheme.outline),
   ParticipantSessionState.returnRequired => ('Returning…', scheme.outline),

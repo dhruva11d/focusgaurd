@@ -26,7 +26,8 @@ class NativeForegroundServiceController implements ForegroundServiceController {
     Future<void> Function(String method)? invokeChannelMethod,
     Future<void> Function()? requestNotificationPermission,
   }) : _invokeChannelMethod = invokeChannelMethod ?? _channel.invokeMethod,
-       _requestNotificationPermission = requestNotificationPermission ?? _requestPostNotifications;
+       _requestNotificationPermission =
+           requestNotificationPermission ?? _requestPostNotifications;
 
   final Future<void> Function(String method) _invokeChannelMethod;
   final Future<void> Function() _requestNotificationPermission;

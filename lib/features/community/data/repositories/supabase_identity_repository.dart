@@ -22,19 +22,28 @@ class SupabaseIdentityRepository implements IdentityRepository {
         user = response.user;
       }
       if (user == null) {
-        return _fail(const UnexpectedFailure('Anonymous sign-in returned no user'));
+        return _fail(
+          const UnexpectedFailure('Anonymous sign-in returned no user'),
+        );
       }
 
       // Only `id`/`display_name` are in the payload, so `created_at` (which
       // has a default and isn't included here) is left untouched by the
       // ON CONFLICT update on repeat calls.
-      await client.from('profiles').upsert({'id': user.id, 'display_name': displayName});
+      await client.from('profiles').upsert({
+        'id': user.id,
+        'display_name': displayName,
+      });
 
       return Result.success(user.id);
     } on AuthException catch (e) {
       return _fail(UnexpectedFailure('Anonymous sign-in failed: ${e.message}'));
     } on PostgrestException catch (e) {
-      return _fail(UnexpectedFailure('Could not save your profile: ${e.message} (code: ${e.code})'));
+      return _fail(
+        UnexpectedFailure(
+          'Could not save your profile: ${e.message} (code: ${e.code})',
+        ),
+      );
     } catch (e) {
       return _fail(NetworkFailure('Could not reach the server: $e'));
     }

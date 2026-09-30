@@ -4,7 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/app_routes.dart';
-import '../../../../app/theme/app_palette.dart';
+import '../../../../design/glass_dialog.dart';
 import '../../../../design/secondary_action_button.dart';
 import '../cubit/focus_session_cubit.dart';
 
@@ -25,31 +25,31 @@ class EndSessionButton extends StatelessWidget {
     return SecondaryActionButton(
       label: 'End Session',
       tint: tint,
-      onPressed: () => _confirmEndSession(context),
+      onPressed: () => confirmAndEndSession(context),
     );
   }
+}
 
-  Future<void> _confirmEndSession(BuildContext context) async {
-    final cubit = context.read<FocusSessionCubit>();
-    final palette = context.palette;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('End this session?'),
-        content: const Text('Your remaining focus time will not be counted.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Keep Going')),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text('End Session', style: TextStyle(color: palette.violation)),
-          ),
-        ],
-      ),
-    );
-    if (confirmed == true) {
-      HapticFeedback.mediumImpact();
-      cubit.endSession();
-      if (context.mounted) context.goNamed(AppRoutes.sessionName);
-    }
+/// The confirm-then-end flow itself, pulled out of [EndSessionButton] so
+/// [FocusSessionPage] can run the *exact same* confirmation from the
+/// system back button — without this, back-button during an active
+/// session would silently end it (or exit the app) with zero
+/// confirmation, while this same action via the on-screen button always
+/// confirms first. One action, one confirmation path, regardless of how
+/// it's triggered.
+Future<void> confirmAndEndSession(BuildContext context) async {
+  final cubit = context.read<FocusSessionCubit>();
+  final confirmed = await GlassDialog.confirm(
+    context,
+    title: 'End Session?',
+    message:
+        'Your focus session will end for you and your current progress will be recorded.',
+    cancelLabel: 'Keep Going',
+    confirmLabel: 'End Session',
+  );
+  if (confirmed) {
+    HapticFeedback.mediumImpact();
+    cubit.endSession();
+    if (context.mounted) context.goNamed(AppRoutes.sessionName);
   }
 }

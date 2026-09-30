@@ -22,11 +22,11 @@ void main() {
     );
   }
 
-  testWidgets('shows a "No sessions yet" empty state', (tester) async {
+  testWidgets('shows a "No community sessions yet." empty state', (tester) async {
     await tester.pumpWidget(harness());
     await tester.pump();
 
-    expect(find.text('No sessions yet'), findsOneWidget);
+    expect(find.text('No community sessions yet.'), findsOneWidget);
   });
 
   testWidgets('lists past sessions with room name, date, duration, and status', (tester) async {

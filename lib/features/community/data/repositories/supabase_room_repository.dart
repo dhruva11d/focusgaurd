@@ -14,22 +14,34 @@ const _uniqueViolation = '23505';
 const _maxCodeAttempts = 5;
 
 class SupabaseRoomRepository implements RoomRepository {
-  SupabaseRoomRepository(this._clientProvider, {Random? random}) : _random = random ?? Random();
+  SupabaseRoomRepository(this._clientProvider, {Random? random})
+    : _random = random ?? Random();
 
   final SupabaseClientProvider _clientProvider;
   final Random _random;
 
   @override
-  Future<Result<Room>> createRoom({required String name, required String hostUserId}) async {
+  Future<Result<Room>> createRoom({
+    required String name,
+    required String hostUserId,
+  }) async {
     try {
       final client = await _clientProvider.client();
 
       Map<String, dynamic>? roomRow;
-      for (var attempt = 0; attempt < _maxCodeAttempts && roomRow == null; attempt++) {
+      for (
+        var attempt = 0;
+        attempt < _maxCodeAttempts && roomRow == null;
+        attempt++
+      ) {
         try {
           roomRow = await client
               .from('rooms')
-              .insert({'code': _generateCode(), 'name': name, 'host_id': hostUserId})
+              .insert({
+                'code': _generateCode(),
+                'name': name,
+                'host_id': hostUserId,
+              })
               .select()
               .single();
         } on PostgrestException catch (e) {
@@ -38,7 +50,9 @@ class SupabaseRoomRepository implements RoomRepository {
         }
       }
       if (roomRow == null) {
-        return _fail(const UnexpectedFailure('Could not generate a unique room code'));
+        return _fail(
+          const UnexpectedFailure('Could not generate a unique room code'),
+        );
       }
 
       // Required separately from the room insert itself — see
@@ -52,7 +66,11 @@ class SupabaseRoomRepository implements RoomRepository {
 
       return Result.success(_roomFromRow(roomRow));
     } on PostgrestException catch (e) {
-      return _fail(UnexpectedFailure('Could not create the room: ${e.message} (code: ${e.code})'));
+      return _fail(
+        UnexpectedFailure(
+          'Could not create the room: ${e.message} (code: ${e.code})',
+        ),
+      );
     } catch (e) {
       return _fail(NetworkFailure('Could not reach the server: $e'));
     }
@@ -67,30 +85,47 @@ class SupabaseRoomRepository implements RoomRepository {
       // a caller with no other visibility into `rooms` yet can still look
       // up *one* room by its exact code, without being able to list every
       // open room in the system.
-      final row = await client.rpc('find_room_by_code', params: {'p_code': code}).maybeSingle();
+      final row = await client
+          .rpc('find_room_by_code', params: {'p_code': code})
+          .maybeSingle();
 
       if (row == null) {
         return _fail(const NotFoundFailure('No open room with that code'));
       }
       return Result.success(_roomFromRow(row));
     } on PostgrestException catch (e) {
-      return _fail(UnexpectedFailure('Could not look up that room: ${e.message} (code: ${e.code})'));
+      return _fail(
+        UnexpectedFailure(
+          'Could not look up that room: ${e.message} (code: ${e.code})',
+        ),
+      );
     } catch (e) {
       return _fail(NetworkFailure('Could not reach the server: $e'));
     }
   }
 
   @override
-  Future<Result<void>> joinRoom({required String roomId, required String userId}) async {
+  Future<Result<void>> joinRoom({
+    required String roomId,
+    required String userId,
+  }) async {
     try {
       final client = await _clientProvider.client();
-      await client.from('room_members').insert({'room_id': roomId, 'user_id': userId, 'role': 'participant'});
+      await client.from('room_members').insert({
+        'room_id': roomId,
+        'user_id': userId,
+        'role': 'participant',
+      });
       return const Result.success(null);
     } on PostgrestException catch (e) {
       // Already a member of this room — rejoining is a harmless no-op,
       // not an error a participant should ever see.
       if (e.code == _uniqueViolation) return const Result.success(null);
-      return _fail(UnexpectedFailure('Could not join the room: ${e.message} (code: ${e.code})'));
+      return _fail(
+        UnexpectedFailure(
+          'Could not join the room: ${e.message} (code: ${e.code})',
+        ),
+      );
     } catch (e) {
       return _fail(NetworkFailure('Could not reach the server: $e'));
     }
@@ -108,7 +143,11 @@ class SupabaseRoomRepository implements RoomRepository {
 
       return Result.success(rows.map(_participantFromRow).toList());
     } on PostgrestException catch (e) {
-      return _fail(UnexpectedFailure('Could not load the room\'s roster: ${e.message} (code: ${e.code})'));
+      return _fail(
+        UnexpectedFailure(
+          'Could not load the room\'s roster: ${e.message} (code: ${e.code})',
+        ),
+      );
     } catch (e) {
       return _fail(NetworkFailure('Could not reach the server: $e'));
     }
@@ -130,7 +169,9 @@ class SupabaseRoomRepository implements RoomRepository {
     return RoomParticipant(
       userId: row['user_id'] as String,
       displayName: (profile?['display_name'] as String?) ?? 'Unknown',
-      role: row['role'] == 'host' ? RoomMemberRole.host : RoomMemberRole.participant,
+      role: row['role'] == 'host'
+          ? RoomMemberRole.host
+          : RoomMemberRole.participant,
       joinedAt: DateTime.parse(row['joined_at'] as String),
     );
   }

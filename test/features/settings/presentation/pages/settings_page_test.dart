@@ -10,6 +10,7 @@ import 'package:untitled5/features/settings/presentation/pages/settings_page.dar
 
 import '../../../notification_policy/fake_notification_policy_repository.dart';
 import '../../fake_settings_repository.dart';
+import '../../../../duration_picker_finders.dart';
 
 void main() {
   late FakeSettingsRepository settingsRepository;
@@ -77,8 +78,7 @@ void main() {
       await tester.pumpWidget(harness());
       await tester.pump();
 
-      final chip = tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, '25 min'));
-      expect(chip.selected, isTrue);
+      expect(await isDurationChipSelected(tester, '25 min'), isTrue);
     });
 
     testWidgets('pre-selects a persisted preset duration', (tester) async {
@@ -87,15 +87,14 @@ void main() {
       await tester.pumpWidget(harness());
       await tester.pump();
 
-      final chip = tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, '45 min'));
-      expect(chip.selected, isTrue);
+      expect(await isDurationChipSelected(tester, '45 min'), isTrue);
     });
 
     testWidgets('tapping a preset persists it immediately', (tester) async {
       await tester.pumpWidget(harness());
       await tester.pump();
 
-      await tester.tap(find.widgetWithText(ChoiceChip, '60 min'));
+      await tester.tap(find.text('60 min'));
       await tester.pump();
 
       expect(settingsRepository.storedDefaultFocusDuration, const Duration(minutes: 60));
@@ -107,7 +106,7 @@ void main() {
 
       expect(find.byType(Slider), findsNothing);
 
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Custom'));
+      await tester.tap(find.text('Custom'));
       await tester.pump();
 
       expect(find.byType(Slider), findsOneWidget);
@@ -147,7 +146,7 @@ void main() {
 
       expect(find.text('Silence notifications during focus'), findsOneWidget);
 
-      await tester.tap(find.byType(SwitchListTile));
+      await tester.tap(find.byType(Switch));
       await tester.pump();
 
       expect(settingsRepository.storedNotificationSilencingEnabled, isTrue);

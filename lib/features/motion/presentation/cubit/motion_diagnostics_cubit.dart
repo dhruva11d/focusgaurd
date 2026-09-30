@@ -26,9 +26,13 @@ import 'motion_diagnostics_state.dart';
 /// appropriate here only because this is a debug tool the user opens
 /// on demand.
 class MotionDiagnosticsCubit extends Cubit<MotionDiagnosticsState> {
-  MotionDiagnosticsCubit(this._motionRepository, this._physicalStateRepository, {Duration? uiRefreshInterval})
-    : _uiRefreshInterval = uiRefreshInterval ?? MotionSensorConfig.diagnosticsUiRefreshInterval,
-      super(const MotionDiagnosticsState()) {
+  MotionDiagnosticsCubit(
+    this._motionRepository,
+    this._physicalStateRepository, {
+    Duration? uiRefreshInterval,
+  }) : _uiRefreshInterval =
+           uiRefreshInterval ?? MotionSensorConfig.diagnosticsUiRefreshInterval,
+       super(const MotionDiagnosticsState()) {
     _start();
   }
 
@@ -48,9 +52,15 @@ class MotionDiagnosticsCubit extends Cubit<MotionDiagnosticsState> {
   Timer? _uiTimer;
 
   void _start() {
-    _accelSub = _motionRepository.accelerometer.listen((result) => _accelBuffer.pending = result);
-    _userAccelSub = _motionRepository.userAccelerometer.listen((result) => _userAccelBuffer.pending = result);
-    _gyroSub = _motionRepository.gyroscope.listen((result) => _gyroBuffer.pending = result);
+    _accelSub = _motionRepository.accelerometer.listen(
+      (result) => _accelBuffer.pending = result,
+    );
+    _userAccelSub = _motionRepository.userAccelerometer.listen(
+      (result) => _userAccelBuffer.pending = result,
+    );
+    _gyroSub = _motionRepository.gyroscope.listen(
+      (result) => _gyroBuffer.pending = result,
+    );
     _physicalStateSub = _physicalStateRepository.physicalState.listen(
       (reading) => _pendingPhysicalState = reading,
     );
@@ -81,13 +91,15 @@ class MotionDiagnosticsCubit extends Cubit<MotionDiagnosticsState> {
     if (pending != null) {
       buffer.ticksSinceUpdate = 0;
       return pending.fold(
-        (sample) => SensorChannelDiagnostics<T>(latestSample: sample, isStale: false),
+        (sample) =>
+            SensorChannelDiagnostics<T>(latestSample: sample, isStale: false),
         (failure) => previous.copyWith(failure: failure, isStale: false),
       );
     }
 
     buffer.ticksSinceUpdate++;
-    final isStale = buffer.ticksSinceUpdate >= MotionSensorConfig.staleAfterMissedTicks;
+    final isStale =
+        buffer.ticksSinceUpdate >= MotionSensorConfig.staleAfterMissedTicks;
     return previous.copyWith(isStale: isStale);
   }
 

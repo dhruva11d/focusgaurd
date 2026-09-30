@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/di/injector.dart';
+import '../../../../app/theme/app_palette.dart';
+import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/error/user_facing_message.dart';
+import '../../../../design/ambient_background.dart';
+import '../../../../design/hairline.dart';
 import '../../../session_history/presentation/format_session_record.dart';
 import '../../domain/entities/community_history_entry.dart';
 import '../../domain/repositories/community_session_repository.dart';
@@ -21,8 +25,11 @@ import '../participant_status_label.dart';
 /// respectively, not reimplemented — same reasoning as
 /// `CommunitySessionPage` reusing `formatDuration`/`phoneStateLabel`.
 class CommunityHistoryPage extends StatefulWidget {
-  CommunityHistoryPage({super.key, CommunitySessionRepository? communitySessionRepository})
-    : communitySessionRepository = communitySessionRepository ?? sl<CommunitySessionRepository>();
+  CommunityHistoryPage({
+    super.key,
+    CommunitySessionRepository? communitySessionRepository,
+  }) : communitySessionRepository =
+           communitySessionRepository ?? sl<CommunitySessionRepository>();
 
   final CommunitySessionRepository communitySessionRepository;
 
@@ -54,36 +61,58 @@ class _CommunityHistoryPageState extends State<CommunityHistoryPage> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final palette = context.palette;
     final entries = _entries;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Community History')),
-      body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: _load,
-          child: ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              if (_errorMessage != null)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Text(_errorMessage!, style: TextStyle(color: scheme.error)),
-                )
-              else if (entries == null)
-                const SizedBox.shrink()
-              else if (entries.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 40),
-                  child: Text(
-                    'No sessions yet',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: scheme.outline),
-                  ),
-                )
-              else
-                for (final entry in entries) _HistoryTile(entry: entry),
-            ],
+    return AmbientBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(title: const Text('Community History')),
+        body: SafeArea(
+          child: RefreshIndicator(
+            onRefresh: _load,
+            child: ListView(
+              padding: const EdgeInsets.all(AppSpacing.xl),
+              children: [
+                if (_errorMessage != null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.md,
+                    ),
+                    child: Text(
+                      _errorMessage!,
+                      style: TextStyle(color: palette.violation),
+                    ),
+                  )
+                else if (entries == null)
+                  const SizedBox.shrink()
+                else if (entries.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.xxl,
+                    ),
+                    child: Column(
+                      children: [
+                        Text(
+                          'No community sessions yet.',
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          'Your completed community sessions will appear here.',
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  for (final entry in entries) ...[
+                    _HistoryTile(entry: entry),
+                    const Hairline(),
+                  ],
+              ],
+            ),
           ),
         ),
       ),
@@ -100,17 +129,31 @@ class _HistoryTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final (label, color) = participantStatusLabel(entry.state, scheme);
-    final statusText = entry.violationCount > 0 ? '$label · ${entry.violationCount}' : label;
+    final statusText = entry.violationCount > 0
+        ? '$label · ${entry.violationCount}'
+        : label;
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        contentPadding: const EdgeInsets.all(16),
-        title: Text(entry.roomName),
-        subtitle: Text(
-          '${formatSessionDate(entry.joinedAt)} · ${formatMinutes(Duration(seconds: entry.durationSeconds))}',
-        ),
-        trailing: Text(statusText, style: TextStyle(color: color)),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  entry.roomName,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                Text(
+                  '${formatSessionDate(entry.joinedAt)} · ${formatMinutes(Duration(seconds: entry.durationSeconds))}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          Text(statusText, style: TextStyle(color: color)),
+        ],
       ),
     );
   }

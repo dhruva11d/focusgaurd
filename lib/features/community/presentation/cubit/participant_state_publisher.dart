@@ -100,7 +100,8 @@ class ParticipantStatePublisher {
       CommunityMonitorStatus.violation => ParticipantSessionState.violation,
       CommunityMonitorStatus.resuming => ParticipantSessionState.returnRequired,
     };
-    final justSecured = state.status == CommunityMonitorStatus.secured && !_hasSecuredOnce;
+    final justSecured =
+        state.status == CommunityMonitorStatus.secured && !_hasSecuredOnce;
     if (justSecured) _hasSecuredOnce = true;
 
     _publishWithRetry(

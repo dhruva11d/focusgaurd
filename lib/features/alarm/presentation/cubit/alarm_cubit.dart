@@ -39,7 +39,10 @@ enum AlarmPlayState { idle, playing }
 class AlarmCubit extends Cubit<AlarmPlayState> {
   AlarmCubit(this._player, this._sessionCubit) : super(AlarmPlayState.idle) {
     _onSessionStatus(_sessionCubit.state.status);
-    _sessionStatusSub = _sessionCubit.stream.map((s) => s.status).distinct().listen(_onSessionStatus);
+    _sessionStatusSub = _sessionCubit.stream
+        .map((s) => s.status)
+        .distinct()
+        .listen(_onSessionStatus);
   }
 
   final AlarmPlayer _player;

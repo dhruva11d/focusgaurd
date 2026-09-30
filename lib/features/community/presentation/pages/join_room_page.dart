@@ -4,7 +4,12 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/di/injector.dart';
 import '../../../../app/router/app_routes.dart';
+import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/error/user_facing_message.dart';
+import '../../../../design/ambient_background.dart';
+import '../../../../design/glass_text_field.dart';
+import '../../../../design/primary_action_button.dart';
+import '../../../../design/section_label.dart';
 import '../../../settings/domain/repositories/settings_repository.dart';
 import '../../domain/community_limits.dart';
 import '../../domain/repositories/identity_repository.dart';
@@ -80,7 +85,9 @@ class _JoinRoomPageState extends State<JoinRoomPage> {
     setState(() => _submitting = true);
     await widget.settingsRepository.setCommunityDisplayName(displayName);
 
-    final identityResult = await widget.identityRepository.ensureIdentity(displayName);
+    final identityResult = await widget.identityRepository.ensureIdentity(
+      displayName,
+    );
     final userId = identityResult.fold((userId) => userId, (failure) {
       _showError(userFacingMessage(failure));
       return null;
@@ -100,7 +107,10 @@ class _JoinRoomPageState extends State<JoinRoomPage> {
       return;
     }
 
-    final joinResult = await widget.roomRepository.joinRoom(roomId: room.id, userId: userId);
+    final joinResult = await widget.roomRepository.joinRoom(
+      roomId: room.id,
+      userId: userId,
+    );
     if (!mounted) return;
     setState(() => _submitting = false);
 
@@ -115,53 +125,55 @@ class _JoinRoomPageState extends State<JoinRoomPage> {
 
   void _showError(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Join Room')),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Room code', style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _codeController,
-                keyboardType: TextInputType.number,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(letterSpacing: 8),
-                maxLength: _roomCodeLength,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(hintText: '482913', counterText: '', border: OutlineInputBorder()),
-                onChanged: (_) => setState(() {}),
-              ),
-              const SizedBox(height: 24),
-              Text('Your name', style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _displayNameController,
-                textCapitalization: TextCapitalization.words,
-                maxLength: CommunityLimits.maxDisplayNameLength,
-                decoration: const InputDecoration(hintText: 'e.g. Dhruva', border: OutlineInputBorder()),
-                onChanged: (_) => setState(() {}),
-              ),
-              const SizedBox(height: 28),
-              FilledButton(
-                onPressed: _canSubmit ? _joinRoom : null,
-                child: _submitting
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('Join Room'),
-              ),
-            ],
+    return AmbientBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(title: const Text('Join Room')),
+        body: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpacing.xl),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SectionLabel('Room code'),
+                const SizedBox(height: AppSpacing.sm),
+                GlassTextField(
+                  controller: _codeController,
+                  keyboardType: TextInputType.number,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.headlineSmall?.copyWith(letterSpacing: 8),
+                  maxLength: _roomCodeLength,
+                  showCounter: false,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  hintText: '482913',
+                  onChanged: (_) => setState(() {}),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                const SectionLabel('Your name'),
+                const SizedBox(height: AppSpacing.sm),
+                GlassTextField(
+                  controller: _displayNameController,
+                  textCapitalization: TextCapitalization.words,
+                  maxLength: CommunityLimits.maxDisplayNameLength,
+                  hintText: 'e.g. Dhruva',
+                  onChanged: (_) => setState(() {}),
+                ),
+                const SizedBox(height: AppSpacing.xl),
+                PrimaryActionButton(
+                  label: _submitting ? 'Joining…' : 'Join Room',
+                  onPressed: _canSubmit ? _joinRoom : null,
+                ),
+              ],
+            ),
           ),
         ),
       ),

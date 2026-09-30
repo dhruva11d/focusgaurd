@@ -29,9 +29,11 @@ class ViolationView extends StatelessWidget {
     final palette = context.palette;
     final resuming = state.status == FocusSessionStatus.resuming;
 
+    // No AppBar here either — the violation state is the same dedicated
+    // focus environment raising urgency, not a different screen with its
+    // own navigation chrome.
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(title: const Text('Focus Interrupted')),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -47,16 +49,21 @@ class ViolationView extends StatelessWidget {
                     Text(
                       'Your phone was picked up',
                       textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: palette.violation),
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(color: palette.violation),
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     Text(
                       '${formatDuration(state.remaining)} left in your session',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: palette.onSurfaceMuted),
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: palette.onSurfaceMuted,
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.lg),
                     Text(
-                      resuming ? 'Resuming…' : 'Place your phone face-down to resume',
+                      resuming
+                          ? 'Resuming…'
+                          : 'Place your phone face-down to resume',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),

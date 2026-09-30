@@ -11,6 +11,7 @@ import 'package:untitled5/features/community/presentation/waiting_room_args.dart
 import '../../../settings/fake_settings_repository.dart';
 import '../../fake_identity_repository.dart';
 import '../../fake_room_repository.dart';
+import 'package:untitled5/design/primary_action_button.dart';
 
 void main() {
   late FakeIdentityRepository identityRepository;
@@ -55,17 +56,17 @@ void main() {
     await tester.pumpWidget(harness());
     await tester.pump();
 
-    var button = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Join Room'));
+    var button = tester.widget<PrimaryActionButton>(find.widgetWithText(PrimaryActionButton, 'Join Room'));
     expect(button.onPressed, isNull);
 
     await tester.enterText(find.byType(TextField).at(0), '482913');
     await tester.pump();
-    button = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Join Room'));
+    button = tester.widget<PrimaryActionButton>(find.widgetWithText(PrimaryActionButton, 'Join Room'));
     expect(button.onPressed, isNull);
 
     await tester.enterText(find.byType(TextField).at(1), 'Dhruva');
     await tester.pump();
-    button = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Join Room'));
+    button = tester.widget<PrimaryActionButton>(find.widgetWithText(PrimaryActionButton, 'Join Room'));
     expect(button.onPressed, isNotNull);
   });
 
@@ -98,7 +99,7 @@ void main() {
     await tester.enterText(find.byType(TextField).at(0), '482913');
     await tester.enterText(find.byType(TextField).at(1), 'Dhruva');
     await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, 'Join Room'));
+    await tester.tap(find.widgetWithText(PrimaryActionButton, 'Join Room'));
     await tester.pump();
     await tester.pump();
 
@@ -119,7 +120,7 @@ void main() {
     await tester.enterText(find.byType(TextField).at(0), '482913');
     await tester.enterText(find.byType(TextField).at(1), 'Dhruva');
     await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, 'Join Room'));
+    await tester.tap(find.widgetWithText(PrimaryActionButton, 'Join Room'));
     await tester.pump();
     await tester.pump();
 
@@ -137,7 +138,7 @@ void main() {
     await tester.enterText(find.byType(TextField).at(0), '482913');
     await tester.enterText(find.byType(TextField).at(1), 'Dhruva');
     await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, 'Join Room'));
+    await tester.tap(find.widgetWithText(PrimaryActionButton, 'Join Room'));
     await tester.pump();
     await tester.pump();
 

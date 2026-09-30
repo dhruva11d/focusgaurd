@@ -19,7 +19,10 @@ sealed class Result<T> extends Equatable {
   bool get isFailure => this is Failure<T>;
 
   /// Collapses the result into a single value, handling both branches.
-  R fold<R>(R Function(T value) onSuccess, R Function(AppFailure failure) onFailure) {
+  R fold<R>(
+    R Function(T value) onSuccess,
+    R Function(AppFailure failure) onFailure,
+  ) {
     return switch (this) {
       Success<T>(:final value) => onSuccess(value),
       Failure<T>(:final failure) => onFailure(failure),

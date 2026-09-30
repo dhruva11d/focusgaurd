@@ -9,7 +9,8 @@ import 'app_colors.dart';
 ///
 /// [ColorScheme] alone isn't enough vocabulary here: FocusGuard's states
 /// (secure/pending/violation) and its glass material (fill/border/
-/// highlight/blur) aren't roles Material's scheme has slots for.
+/// highlight/blur/shadow, plus the dark "hero card" surface) aren't
+/// roles Material's scheme has slots for.
 class AppPalette extends ThemeExtension<AppPalette> {
   const AppPalette({
     required this.background,
@@ -25,32 +26,21 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.secure,
     required this.pending,
     required this.violation,
+    required this.offline,
     required this.glassFill,
     required this.glassBorder,
     required this.glassHighlight,
     required this.glassBlurSigma,
+    required this.glassShadow,
+    required this.heroSurfaceStart,
+    required this.heroSurfaceEnd,
+    required this.heroBorder,
+    required this.heroOnSurface,
+    required this.heroOnSurfaceMuted,
   });
 
-  factory AppPalette.dark() => AppPalette(
-    background: AppColors.backgroundDark,
-    surface: AppColors.surfaceDark,
-    surfaceRaised: AppColors.surfaceRaisedDark,
-    onSurface: AppColors.onBackgroundDark,
-    onSurfaceMuted: AppColors.onBackgroundMutedDark,
-    onSurfaceFaint: AppColors.onBackgroundFaintDark,
-    hairline: AppColors.hairlineDark,
-    glowBlue: AppColors.glowBlueDark,
-    glowViolet: AppColors.glowVioletDark,
-    accent: AppColors.accentDark,
-    secure: AppColors.secureDark,
-    pending: AppColors.pendingDark,
-    violation: AppColors.violationDark,
-    glassFill: Colors.white.withValues(alpha: 0.06),
-    glassBorder: Colors.white.withValues(alpha: 0.14),
-    glassHighlight: Colors.white.withValues(alpha: 0.10),
-    glassBlurSigma: 28,
-  );
-
+  /// Light is the primary, fully-realized direction — see [AppColors]'s
+  /// doc comment.
   factory AppPalette.light() => AppPalette(
     background: AppColors.backgroundLight,
     surface: AppColors.surfaceLight,
@@ -65,10 +55,48 @@ class AppPalette extends ThemeExtension<AppPalette> {
     secure: AppColors.secureLight,
     pending: AppColors.pendingLight,
     violation: AppColors.violationLight,
+    offline: AppColors.offlineLight,
     glassFill: Colors.white.withValues(alpha: 0.55),
-    glassBorder: Colors.black.withValues(alpha: 0.08),
-    glassHighlight: Colors.white.withValues(alpha: 0.65),
+    glassBorder: Colors.white.withValues(alpha: 0.6),
+    glassHighlight: Colors.white.withValues(alpha: 0.75),
     glassBlurSigma: 22,
+    glassShadow: AppColors.heroSurfaceLightGradientEnd,
+    heroSurfaceStart: AppColors.heroSurfaceLight,
+    heroSurfaceEnd: AppColors.heroSurfaceLightGradientEnd,
+    heroBorder: Colors.white.withValues(alpha: 0.14),
+    heroOnSurface: AppColors.heroOnSurfaceLight,
+    heroOnSurfaceMuted: AppColors.heroOnSurfaceMutedLight,
+  );
+
+  /// Same roles onto a near-black base, for the Appearance setting's
+  /// Dark option. The "hero card" concept collapses onto the normal
+  /// raised-surface role here — there's no separate light/dark contrast
+  /// left to create when the whole environment is already dark.
+  factory AppPalette.dark() => AppPalette(
+    background: AppColors.backgroundDark,
+    surface: AppColors.surfaceDark,
+    surfaceRaised: AppColors.surfaceRaisedDark,
+    onSurface: AppColors.onBackgroundDark,
+    onSurfaceMuted: AppColors.onBackgroundMutedDark,
+    onSurfaceFaint: AppColors.onBackgroundFaintDark,
+    hairline: AppColors.hairlineDark,
+    glowBlue: AppColors.glowBlueDark,
+    glowViolet: AppColors.glowVioletDark,
+    accent: AppColors.accentDark,
+    secure: AppColors.secureDark,
+    pending: AppColors.pendingDark,
+    violation: AppColors.violationDark,
+    offline: AppColors.offlineDark,
+    glassFill: Colors.white.withValues(alpha: 0.06),
+    glassBorder: Colors.white.withValues(alpha: 0.14),
+    glassHighlight: Colors.white.withValues(alpha: 0.10),
+    glassBlurSigma: 28,
+    glassShadow: Colors.black,
+    heroSurfaceStart: AppColors.surfaceRaisedDark,
+    heroSurfaceEnd: AppColors.surfaceRaisedDark,
+    heroBorder: Colors.white.withValues(alpha: 0.14),
+    heroOnSurface: AppColors.onBackgroundDark,
+    heroOnSurfaceMuted: AppColors.onBackgroundMutedDark,
   );
 
   final Color background;
@@ -84,10 +112,33 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color secure;
   final Color pending;
   final Color violation;
+
+  /// Muted gray-blue for "reduced connectivity, not broken" states —
+  /// never the same color as [violation]. Not yet consumed by any
+  /// screen (no visible offline indicator exists), but defined here
+  /// alongside the other semantic roles so one exists when that UI is
+  /// built, rather than being invented ad hoc at that point.
+  final Color offline;
+
   final Color glassFill;
   final Color glassBorder;
   final Color glassHighlight;
   final double glassBlurSigma;
+
+  /// The base color for every glass surface's ambient shadow — "cool
+  /// dark neutral," never pure black, large blur/low opacity applied by
+  /// the widget using it (see `GlassSurface`).
+  final Color glassShadow;
+
+  /// The dark "hero card" material — the one primary glass object per
+  /// screen (the focus timer, the shared session surface), a smoky
+  /// navy vertical gradient rather than a flat fill, floating on the
+  /// light background as the main contrast element.
+  final Color heroSurfaceStart;
+  final Color heroSurfaceEnd;
+  final Color heroBorder;
+  final Color heroOnSurface;
+  final Color heroOnSurfaceMuted;
 
   @override
   AppPalette copyWith({
@@ -104,10 +155,17 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? secure,
     Color? pending,
     Color? violation,
+    Color? offline,
     Color? glassFill,
     Color? glassBorder,
     Color? glassHighlight,
     double? glassBlurSigma,
+    Color? glassShadow,
+    Color? heroSurfaceStart,
+    Color? heroSurfaceEnd,
+    Color? heroBorder,
+    Color? heroOnSurface,
+    Color? heroOnSurfaceMuted,
   }) {
     return AppPalette(
       background: background ?? this.background,
@@ -123,10 +181,17 @@ class AppPalette extends ThemeExtension<AppPalette> {
       secure: secure ?? this.secure,
       pending: pending ?? this.pending,
       violation: violation ?? this.violation,
+      offline: offline ?? this.offline,
       glassFill: glassFill ?? this.glassFill,
       glassBorder: glassBorder ?? this.glassBorder,
       glassHighlight: glassHighlight ?? this.glassHighlight,
       glassBlurSigma: glassBlurSigma ?? this.glassBlurSigma,
+      glassShadow: glassShadow ?? this.glassShadow,
+      heroSurfaceStart: heroSurfaceStart ?? this.heroSurfaceStart,
+      heroSurfaceEnd: heroSurfaceEnd ?? this.heroSurfaceEnd,
+      heroBorder: heroBorder ?? this.heroBorder,
+      heroOnSurface: heroOnSurface ?? this.heroOnSurface,
+      heroOnSurfaceMuted: heroOnSurfaceMuted ?? this.heroOnSurfaceMuted,
     );
   }
 
@@ -147,10 +212,26 @@ class AppPalette extends ThemeExtension<AppPalette> {
       secure: Color.lerp(secure, other.secure, t)!,
       pending: Color.lerp(pending, other.pending, t)!,
       violation: Color.lerp(violation, other.violation, t)!,
+      offline: Color.lerp(offline, other.offline, t)!,
       glassFill: Color.lerp(glassFill, other.glassFill, t)!,
       glassBorder: Color.lerp(glassBorder, other.glassBorder, t)!,
       glassHighlight: Color.lerp(glassHighlight, other.glassHighlight, t)!,
-      glassBlurSigma: (glassBlurSigma + (other.glassBlurSigma - glassBlurSigma) * t),
+      glassBlurSigma:
+          (glassBlurSigma + (other.glassBlurSigma - glassBlurSigma) * t),
+      glassShadow: Color.lerp(glassShadow, other.glassShadow, t)!,
+      heroSurfaceStart: Color.lerp(
+        heroSurfaceStart,
+        other.heroSurfaceStart,
+        t,
+      )!,
+      heroSurfaceEnd: Color.lerp(heroSurfaceEnd, other.heroSurfaceEnd, t)!,
+      heroBorder: Color.lerp(heroBorder, other.heroBorder, t)!,
+      heroOnSurface: Color.lerp(heroOnSurface, other.heroOnSurface, t)!,
+      heroOnSurfaceMuted: Color.lerp(
+        heroOnSurfaceMuted,
+        other.heroOnSurfaceMuted,
+        t,
+      )!,
     );
   }
 }

@@ -13,7 +13,10 @@ String formatMinutes(Duration duration) {
 
 String formatSessionDate(DateTime dateTime) {
   final now = DateTime.now();
-  final isToday = dateTime.year == now.year && dateTime.month == now.month && dateTime.day == now.day;
+  final isToday =
+      dateTime.year == now.year &&
+      dateTime.month == now.month &&
+      dateTime.day == now.day;
   final hour = dateTime.hour % 12 == 0 ? 12 : dateTime.hour % 12;
   final minute = dateTime.minute.toString().padLeft(2, '0');
   final period = dateTime.hour < 12 ? 'AM' : 'PM';
@@ -35,4 +38,26 @@ String formatSessionDate(DateTime dateTime) {
     'Dec',
   ];
   return '${months[dateTime.month - 1]} ${dateTime.day}, $time';
+}
+
+const _monthAbbreviations = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+/// "Jun 8 – Jun 14" for the 7-day week starting on [weekStart].
+String formatWeekRange(DateTime weekStart) {
+  final end = DateTime(weekStart.year, weekStart.month, weekStart.day + 6);
+  String part(DateTime d) => '${_monthAbbreviations[d.month - 1]} ${d.day}';
+  return '${part(weekStart)} – ${part(end)}';
 }

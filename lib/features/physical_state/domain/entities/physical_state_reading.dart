@@ -11,7 +11,9 @@ import 'physical_state.dart';
 class PhysicalStateReading extends Equatable {
   const PhysicalStateReading({required this.state, this.failure});
 
-  const PhysicalStateReading.unknown() : state = PhysicalState.unknown, failure = null;
+  const PhysicalStateReading.unknown()
+    : state = PhysicalState.unknown,
+      failure = null;
 
   final PhysicalState state;
   final AppFailure? failure;

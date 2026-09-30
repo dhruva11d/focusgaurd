@@ -16,6 +16,7 @@ import '../../../call_state/fake_call_state_repository.dart';
 import '../../../physical_state/fake_physical_state_repository.dart';
 import '../../fake_community_session_repository.dart';
 import '../../fake_room_repository.dart';
+import 'package:untitled5/design/secondary_action_button.dart';
 
 /// Every test constructs a real `Timer.periodic` ticker (`initState`
 /// always starts one, regardless of host/participant) plus a
@@ -102,7 +103,7 @@ void main() {
     await tester.pumpWidget(harness(asHost: true));
     await tester.pump();
 
-    expect(find.widgetWithText(FilledButton, 'End Session'), findsOneWidget);
+    expect(find.widgetWithText(SecondaryActionButton, 'End Session'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
   });
@@ -111,7 +112,7 @@ void main() {
     await tester.pumpWidget(harness(asHost: false));
     await tester.pump();
 
-    expect(find.widgetWithText(FilledButton, 'End Session'), findsNothing);
+    expect(find.widgetWithText(SecondaryActionButton, 'End Session'), findsNothing);
 
     await tester.pumpWidget(const SizedBox());
   });
@@ -120,8 +121,15 @@ void main() {
     await tester.pumpWidget(harness(asHost: true));
     await tester.pump();
 
-    await tester.tap(find.widgetWithText(FilledButton, 'End Session'));
+    await tester.tap(find.widgetWithText(SecondaryActionButton, 'End Session'));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    // Ending for everyone asks for confirmation first.
+    expect(find.text('End Session?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, 'End Session'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.pump();
 
     expect(communitySessionRepository.lastEndedSessionId, 'session-1');
@@ -202,8 +210,15 @@ void main() {
     await tester.pumpWidget(harness(asHost: true));
     await tester.pump();
 
-    await tester.tap(find.widgetWithText(FilledButton, 'End Session'));
+    await tester.tap(find.widgetWithText(SecondaryActionButton, 'End Session'));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    // Ending for everyone asks for confirmation first.
+    expect(find.text('End Session?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, 'End Session'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.pump();
 
     expect(find.textContaining('Something went wrong'), findsOneWidget);

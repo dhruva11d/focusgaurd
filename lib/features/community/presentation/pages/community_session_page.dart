@@ -6,9 +6,20 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/di/injector.dart';
 import '../../../../app/router/app_routes.dart';
+import '../../../../app/theme/app_palette.dart';
+import '../../../../app/theme/app_spacing.dart';
+import '../../../../app/theme/app_typography.dart';
 import '../../../../core/error/user_facing_message.dart';
+import '../../../../design/ambient_background.dart';
+import '../../../../design/fade_slide_in.dart';
+import '../../../../design/glass_dialog.dart';
+import '../../../../design/hairline.dart';
+import '../../../../design/hero_card.dart';
+import '../../../../design/section_label.dart';
+import '../../../../design/secondary_action_button.dart';
 import '../../../focus_session/presentation/widgets/focus_session_formatting.dart';
 import '../../domain/entities/community_monitor_status.dart';
+import '../../domain/entities/participant_session_state.dart';
 import '../../domain/entities/participant_status.dart';
 import '../../domain/repositories/community_session_repository.dart';
 import '../community_session_args.dart';
@@ -58,8 +69,10 @@ class CommunitySessionPage extends StatefulWidget {
     this.dashboardPollInterval = const Duration(seconds: 5),
     this.publishMaxAttempts = 3,
     this.publishRetryDelay = const Duration(seconds: 2),
-  }) : communitySessionRepository = communitySessionRepository ?? sl<CommunitySessionRepository>(),
-       focusMonitorCubit = focusMonitorCubit ?? sl<CommunityFocusMonitorCubit>();
+  }) : communitySessionRepository =
+           communitySessionRepository ?? sl<CommunitySessionRepository>(),
+       focusMonitorCubit =
+           focusMonitorCubit ?? sl<CommunityFocusMonitorCubit>();
 
   final CommunitySessionArgs args;
   final CommunitySessionRepository communitySessionRepository;
@@ -130,78 +143,118 @@ class _CommunitySessionPageState extends State<CommunitySessionPage> {
       // already updates `community_sessions.status` directly; it
       // deliberately does not also write every participant's row here
       // (RLS only lets a participant update their own).
-      _publisher.publishCompletion(violationCount: widget.focusMonitorCubit.state.violationCount);
+      _publisher.publishCompletion(
+        violationCount: widget.focusMonitorCubit.state.violationCount,
+      );
     }
   }
 
   Future<void> _endSession() async {
+    // Host-only and irreversible for everyone in the room — the doc is
+    // explicit that this is a distinct, more consequential action than a
+    // participant leaving their own session, so it gets its own copy and
+    // its own confirmation rather than reusing the personal-session dialog.
+    final confirmed = await GlassDialog.confirm(
+      context,
+      title: 'End Session?',
+      message: 'This will end the community session for all participants.',
+      cancelLabel: 'Cancel',
+      confirmLabel: 'End Session',
+    );
+    if (!confirmed) return;
+    if (!mounted) return;
+
     setState(() => _ending = true);
-    final result = await widget.communitySessionRepository.endSessionEarly(widget.args.session.id);
+    final result = await widget.communitySessionRepository.endSessionEarly(
+      widget.args.session.id,
+    );
     if (!mounted) return;
     setState(() => _ending = false);
 
     result.fold(
       (_) => context.goNamed(AppRoutes.communityName),
-      (failure) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(userFacingMessage(failure)))),
+      (failure) => ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(userFacingMessage(failure)))),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider<CommunityFocusMonitorCubit>.value(
-      // `ObjectKey`, not the default — without a key tied to this specific
-      // *instance*, `provider`'s InheritedProvider Element has been
-      // observed to key its subscription by type alone once more than one
-      // `CommunityFocusMonitorCubit` instance is provided across a test
-      // run, leaving every instance after the first unable to notify
-      // `BlocBuilder` of further state changes despite the Cubit's own
-      // state being provably correct. Confirmed via direct experimentation
-      // (see `community_session_monitor_display_test.dart`'s doc comment).
-      key: ObjectKey(widget.focusMonitorCubit),
-      value: widget.focusMonitorCubit,
-      child: Scaffold(
-        appBar: AppBar(title: Text(widget.args.room.name)),
-        // A plain `Center`d, `mainAxisSize.min` column was enough through
-        // Phase 8 — the host's dashboard (Phase 9) below can genuinely
-        // overflow a small screen with more than a couple of
-        // participants, so this screen switched to a `SingleChildScrollView`
-        // for everyone rather than only for hosts, to avoid two different
-        // body shapes for one page.
-        body: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(formatDuration(_remaining), style: Theme.of(context).textTheme.displayMedium),
-                const SizedBox(height: 8),
-                Text('Focus is active', style: Theme.of(context).textTheme.titleMedium),
-                const SizedBox(height: 24),
-                const _MonitorStatusSection(),
-                if (widget.args.isHost) ...[
-                  const SizedBox(height: 32),
-                  FilledButton(
-                    onPressed: _ending ? null : _endSession,
-                    child: _ending
-                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Text('End Session'),
+    final palette = context.palette;
+    return AmbientBackground(
+      child: BlocProvider<CommunityFocusMonitorCubit>.value(
+        // `ObjectKey`, not the default — without a key tied to this specific
+        // *instance*, `provider`'s InheritedProvider Element has been
+        // observed to key its subscription by type alone once more than one
+        // `CommunityFocusMonitorCubit` instance is provided across a test
+        // run, leaving every instance after the first unable to notify
+        // `BlocBuilder` of further state changes despite the Cubit's own
+        // state being provably correct. Confirmed via direct experimentation
+        // (see `community_session_monitor_display_test.dart`'s doc comment).
+        key: ObjectKey(widget.focusMonitorCubit),
+        value: widget.focusMonitorCubit,
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          appBar: AppBar(title: Text(widget.args.room.name)),
+          // A plain `Center`d, `mainAxisSize.min` column was enough through
+          // Phase 8 — the host's dashboard (Phase 9) below can genuinely
+          // overflow a small screen with more than a couple of
+          // participants, so this screen switched to a `SingleChildScrollView`
+          // for everyone rather than only for hosts, to avoid two different
+          // body shapes for one page.
+          body: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(AppSpacing.xl),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // One-shot entrance, safe against this screen's
+                  // per-second `_updateRemaining` rebuilds for the same
+                  // reason as `ActiveFocusView`'s — see its doc comment.
+                  FadeSlideIn(
+                    child: HeroCard(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Focus is active',
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(color: palette.heroOnSurfaceMuted),
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          Text(
+                            formatDuration(_remaining),
+                            style: AppTypography.timer(palette.heroOnSurface),
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          const _MonitorStatusSection(),
+                        ],
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: 32),
-                  const Divider(),
-                  const SizedBox(height: 16),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text('Participants', style: Theme.of(context).textTheme.titleMedium),
-                  ),
-                  const SizedBox(height: 8),
-                  _ParticipantDashboardSection(
-                    communitySessionRepository: widget.communitySessionRepository,
-                    communitySessionId: widget.args.session.id,
-                    currentUserId: widget.args.currentUserId,
-                    pollInterval: widget.dashboardPollInterval,
-                  ),
+                  if (widget.args.isHost) ...[
+                    const SizedBox(height: AppSpacing.xl),
+                    SecondaryActionButton(
+                      label: _ending ? 'Ending…' : 'End Session',
+                      tint: palette.violation,
+                      onPressed: _ending ? null : _endSession,
+                    ),
+                    const SizedBox(height: AppSpacing.xl),
+                    const Hairline(),
+                    const SizedBox(height: AppSpacing.lg),
+                    const SectionLabel('Participants'),
+                    const SizedBox(height: AppSpacing.sm),
+                    _ParticipantDashboardSection(
+                      communitySessionRepository:
+                          widget.communitySessionRepository,
+                      communitySessionId: widget.args.session.id,
+                      currentUserId: widget.args.currentUserId,
+                      pollInterval: widget.dashboardPollInterval,
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
@@ -220,7 +273,7 @@ class _MonitorStatusSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final palette = context.palette;
     return BlocBuilder<CommunityFocusMonitorCubit, CommunityFocusMonitorState>(
       builder: (context, state) {
         final failure = state.physicalState.failure;
@@ -229,35 +282,50 @@ class _MonitorStatusSection extends StatelessWidget {
           return Text(
             'Monitoring unavailable: ${userFacingMessage(failure)}',
             textAlign: TextAlign.center,
-            style: TextStyle(color: scheme.error),
+            style: TextStyle(color: palette.violation),
           );
         }
 
         final (title, subtitle, color) = switch (state.status) {
-          CommunityMonitorStatus.waitingForPlacement || CommunityMonitorStatus.arming => (
+          CommunityMonitorStatus.waitingForPlacement ||
+          CommunityMonitorStatus.arming => (
             'Place your phone face-down',
             'Not secured yet',
-            scheme.outline,
+            palette.heroOnSurfaceMuted,
           ),
           CommunityMonitorStatus.secured => (
             'Phone secured',
             phoneStateLabel(state.physicalState.state),
-            scheme.primary,
+            palette.secure,
           ),
           CommunityMonitorStatus.violation => (
             'Phone picked up',
             'Place your phone face-down to resume',
-            scheme.error,
+            palette.violation,
           ),
-          CommunityMonitorStatus.resuming => ('Resuming…', '', scheme.outline),
+          CommunityMonitorStatus.resuming => (
+            'Resuming…',
+            '',
+            palette.heroOnSurfaceMuted,
+          ),
         };
 
         return Column(
           children: [
-            Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(color: color)),
+            Text(
+              title,
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(color: color),
+            ),
             if (subtitle.isNotEmpty) ...[
               const SizedBox(height: 4),
-              Text(subtitle, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: scheme.outline)),
+              Text(
+                subtitle,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: palette.heroOnSurfaceMuted,
+                ),
+              ),
             ],
           ],
         );
@@ -291,10 +359,12 @@ class _ParticipantDashboardSection extends StatefulWidget {
   final Duration pollInterval;
 
   @override
-  State<_ParticipantDashboardSection> createState() => _ParticipantDashboardSectionState();
+  State<_ParticipantDashboardSection> createState() =>
+      _ParticipantDashboardSectionState();
 }
 
-class _ParticipantDashboardSectionState extends State<_ParticipantDashboardSection> {
+class _ParticipantDashboardSectionState
+    extends State<_ParticipantDashboardSection> {
   List<ParticipantStatus>? _participants;
   String? _errorMessage;
   Timer? _pollTimer;
@@ -313,11 +383,15 @@ class _ParticipantDashboardSectionState extends State<_ParticipantDashboardSecti
   }
 
   Future<void> _refresh() async {
-    final result = await widget.communitySessionRepository.getParticipantStates(widget.communitySessionId);
+    final result = await widget.communitySessionRepository.getParticipantStates(
+      widget.communitySessionId,
+    );
     if (!mounted) return;
     result.fold(
       (all) => setState(() {
-        _participants = all.where((p) => p.userId != widget.currentUserId).toList();
+        _participants = all
+            .where((p) => p.userId != widget.currentUserId)
+            .toList();
         _errorMessage = null;
       }),
       // A silent background poll failing shouldn't interrupt the host
@@ -331,6 +405,7 @@ class _ParticipantDashboardSectionState extends State<_ParticipantDashboardSecti
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final scheme = Theme.of(context).colorScheme;
     final participants = _participants;
 
@@ -338,31 +413,101 @@ class _ParticipantDashboardSectionState extends State<_ParticipantDashboardSecti
       return const SizedBox.shrink();
     }
     if (participants.isEmpty) {
-      return Text('No one else here yet.', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: scheme.outline));
+      return Text(
+        'No one else here yet.',
+        style: Theme.of(
+          context,
+        ).textTheme.bodyMedium?.copyWith(color: palette.onSurfaceMuted),
+      );
+    }
+
+    // Exception-oriented, not a wall of equally-loud colored cards: a
+    // quiet summary of the normal states, an exception line that's the
+    // only thing allowed to stand out, then a plain list where color is
+    // reserved for the rows that actually need attention. "12 focusing,
+    // 2 secured, 1 preparing, ⚠ 1 violation" — not "12 green cards."
+    final violationCount = participants
+        .where((p) => p.state == ParticipantSessionState.violation)
+        .length;
+    final counts = <String, int>{};
+    for (final p in participants) {
+      if (p.state == ParticipantSessionState.violation) continue;
+      final (label, _) = participantStatusLabel(p.state, scheme);
+      counts[label] = (counts[label] ?? 0) + 1;
     }
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final participant in participants)
-          Card(
-            child: ListTile(
-              title: Text(participant.displayName),
-              trailing: Builder(
-                builder: (context) {
-                  final (label, color) = participantStatusLabel(participant.state, scheme);
-                  return Text(
-                    participant.violationCount > 0 ? '$label · ${participant.violationCount}' : label,
-                    style: TextStyle(color: color),
-                  );
-                },
+        Wrap(
+          spacing: AppSpacing.md,
+          runSpacing: AppSpacing.xs,
+          children: [
+            for (final entry in counts.entries)
+              Text(
+                '${entry.value} ${entry.key}',
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(color: palette.onSurfaceMuted),
               ),
-            ),
-          ),
+            if (violationCount > 0)
+              Text(
+                '⚠ $violationCount ${violationCount == 1 ? 'violation' : 'violations'}',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: palette.violation,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.md),
+        for (final participant in participants) ...[
+          _ParticipantRow(participant: participant),
+          const Hairline(),
+        ],
         if (_errorMessage != null) ...[
-          const SizedBox(height: 8),
-          Text(_errorMessage!, style: TextStyle(color: scheme.error)),
+          const SizedBox(height: AppSpacing.sm),
+          Text(_errorMessage!, style: TextStyle(color: palette.violation)),
         ],
       ],
+    );
+  }
+}
+
+class _ParticipantRow extends StatelessWidget {
+  const _ParticipantRow({required this.participant});
+
+  final ParticipantStatus participant;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final scheme = Theme.of(context).colorScheme;
+    final isViolation = participant.state == ParticipantSessionState.violation;
+    final (label, _) = participantStatusLabel(participant.state, scheme);
+    final statusText = participant.violationCount > 0
+        ? '$label · ${participant.violationCount}'
+        : label;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              participant.displayName,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          ),
+          Text(
+            statusText,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: isViolation ? palette.violation : palette.onSurfaceMuted,
+              fontWeight: isViolation ? FontWeight.w600 : null,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -31,5 +31,10 @@ class CommunityFocusMonitorState extends Equatable {
   }
 
   @override
-  List<Object?> get props => [status, physicalState, violationCount, callExemptionCount];
+  List<Object?> get props => [
+    status,
+    physicalState,
+    violationCount,
+    callExemptionCount,
+  ];
 }

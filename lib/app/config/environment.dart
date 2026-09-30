@@ -24,7 +24,11 @@ enum BuildFlavor { dev, prod }
 /// authorizes access, not keeping this key secret. The `service_role` key
 /// must never appear here or anywhere in this app.
 class Environment {
-  const Environment({required this.flavor, required this.supabaseUrl, required this.supabaseKey});
+  const Environment({
+    required this.flavor,
+    required this.supabaseUrl,
+    required this.supabaseKey,
+  });
 
   final BuildFlavor flavor;
   final String supabaseUrl;

@@ -13,7 +13,9 @@ Duration totalFocusedDurationOn(List<SessionRecord> records, DateTime day) {
   var total = Duration.zero;
   for (final record in records) {
     final startedAt = record.startedAt;
-    if (startedAt.year == day.year && startedAt.month == day.month && startedAt.day == day.day) {
+    if (startedAt.year == day.year &&
+        startedAt.month == day.month &&
+        startedAt.day == day.day) {
       total += record.focusedDuration;
     }
   }

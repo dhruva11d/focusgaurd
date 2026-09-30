@@ -37,8 +37,15 @@ import '../../domain/repositories/notification_policy_repository.dart';
 /// must already be listening before a session's first `active` transition
 /// can happen.
 class NotificationPolicyCubit extends Cubit<bool> {
-  NotificationPolicyCubit(this._policyRepository, this._settingsRepository, this._sessionCubit) : super(false) {
-    _sub = _sessionCubit.stream.map((s) => s.status).distinct().listen(_onStatusChanged);
+  NotificationPolicyCubit(
+    this._policyRepository,
+    this._settingsRepository,
+    this._sessionCubit,
+  ) : super(false) {
+    _sub = _sessionCubit.stream
+        .map((s) => s.status)
+        .distinct()
+        .listen(_onStatusChanged);
   }
 
   final NotificationPolicyRepository _policyRepository;
@@ -56,7 +63,8 @@ class NotificationPolicyCubit extends Cubit<bool> {
   Future<void> _onStatusChanged(FocusSessionStatus status) async {
     if (_silenceDuring.contains(status)) {
       if (state) return;
-      final enabled = await _settingsRepository.getNotificationSilencingEnabled();
+      final enabled = await _settingsRepository
+          .getNotificationSilencingEnabled();
       if (!enabled || isClosed) return;
       final result = await _policyRepository.enable();
       if (!isClosed && result.isSuccess) emit(true);

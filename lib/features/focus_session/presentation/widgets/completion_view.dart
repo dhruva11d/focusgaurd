@@ -21,13 +21,17 @@ class CompletionView extends StatefulWidget {
   State<CompletionView> createState() => _CompletionViewState();
 }
 
-class _CompletionViewState extends State<CompletionView> with SingleTickerProviderStateMixin {
+class _CompletionViewState extends State<CompletionView>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 500))..forward();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 500),
+    )..forward();
   }
 
   @override
@@ -59,20 +63,29 @@ class _CompletionViewState extends State<CompletionView> with SingleTickerProvid
                     FadeTransition(
                       opacity: _controller,
                       child: ScaleTransition(
-                        scale: Tween(
-                          begin: 0.9,
-                          end: 1.0,
-                        ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic)),
+                        scale: Tween(begin: 0.9, end: 1.0).animate(
+                          CurvedAnimation(
+                            parent: _controller,
+                            curve: Curves.easeOutCubic,
+                          ),
+                        ),
                         child: Container(
                           width: 88,
                           height: 88,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: Color.alphaBlend(tint.withValues(alpha: 0.14), palette.surface),
-                            border: Border.all(color: tint.withValues(alpha: 0.5)),
+                            color: Color.alphaBlend(
+                              tint.withValues(alpha: 0.14),
+                              palette.surface,
+                            ),
+                            border: Border.all(
+                              color: tint.withValues(alpha: 0.5),
+                            ),
                           ),
                           child: Icon(
-                            completed ? Icons.check_rounded : Icons.stop_rounded,
+                            completed
+                                ? Icons.check_rounded
+                                : Icons.stop_rounded,
                             size: 40,
                             color: tint,
                           ),
@@ -87,13 +100,17 @@ class _CompletionViewState extends State<CompletionView> with SingleTickerProvid
                     const SizedBox(height: AppSpacing.sm),
                     Text(
                       '${_formatMinutes(focusedDuration)} focused',
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: palette.onSurfaceMuted),
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: palette.onSurfaceMuted,
+                      ),
                     ),
                     if (widget.state.violationCount > 0) ...[
                       const SizedBox(height: AppSpacing.xs),
                       Text(
                         '${widget.state.violationCount} ${widget.state.violationCount == 1 ? 'violation' : 'violations'}',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: palette.onSurfaceFaint),
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: palette.onSurfaceFaint,
+                        ),
                       ),
                     ],
                     const SizedBox(height: AppSpacing.xl),

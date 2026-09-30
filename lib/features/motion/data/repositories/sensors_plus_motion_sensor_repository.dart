@@ -26,46 +26,75 @@ import '../config/motion_sensor_config.dart';
 /// testable without a platform channel.
 class SensorsPlusMotionSensorRepository implements MotionSensorRepository {
   SensorsPlusMotionSensorRepository({
-    Stream<sp.AccelerometerEvent> Function({Duration samplingPeriod})? accelerometerEventStream,
-    Stream<sp.UserAccelerometerEvent> Function({Duration samplingPeriod})? userAccelerometerEventStream,
-    Stream<sp.GyroscopeEvent> Function({Duration samplingPeriod})? gyroscopeEventStream,
+    Stream<sp.AccelerometerEvent> Function({Duration samplingPeriod})?
+    accelerometerEventStream,
+    Stream<sp.UserAccelerometerEvent> Function({Duration samplingPeriod})?
+    userAccelerometerEventStream,
+    Stream<sp.GyroscopeEvent> Function({Duration samplingPeriod})?
+    gyroscopeEventStream,
     Duration samplingPeriod = MotionSensorConfig.samplingPeriod,
     Duration unavailableTimeout = MotionSensorConfig.unavailableTimeout,
-  }) : _accelerometerEventStream = accelerometerEventStream ?? sp.accelerometerEventStream,
-       _userAccelerometerEventStream = userAccelerometerEventStream ?? sp.userAccelerometerEventStream,
+  }) : _accelerometerEventStream =
+           accelerometerEventStream ?? sp.accelerometerEventStream,
+       _userAccelerometerEventStream =
+           userAccelerometerEventStream ?? sp.userAccelerometerEventStream,
        _gyroscopeEventStream = gyroscopeEventStream ?? sp.gyroscopeEventStream,
        _samplingPeriod = samplingPeriod,
        _unavailableTimeout = unavailableTimeout;
 
-  final Stream<sp.AccelerometerEvent> Function({Duration samplingPeriod}) _accelerometerEventStream;
-  final Stream<sp.UserAccelerometerEvent> Function({Duration samplingPeriod}) _userAccelerometerEventStream;
-  final Stream<sp.GyroscopeEvent> Function({Duration samplingPeriod}) _gyroscopeEventStream;
+  final Stream<sp.AccelerometerEvent> Function({Duration samplingPeriod})
+  _accelerometerEventStream;
+  final Stream<sp.UserAccelerometerEvent> Function({Duration samplingPeriod})
+  _userAccelerometerEventStream;
+  final Stream<sp.GyroscopeEvent> Function({Duration samplingPeriod})
+  _gyroscopeEventStream;
   final Duration _samplingPeriod;
   final Duration _unavailableTimeout;
 
   @override
-  late final Stream<Result<AccelerometerSample>> accelerometer = _observe<AccelerometerSample>(
-    sensorName: 'Accelerometer',
-    rawStream: () => _accelerometerEventStream(samplingPeriod: _samplingPeriod).map(
-      (e) => AccelerometerSample(x: e.x, y: e.y, z: e.z, timestamp: e.timestamp),
-    ),
-  );
+  late final Stream<Result<AccelerometerSample>> accelerometer =
+      _observe<AccelerometerSample>(
+        sensorName: 'Accelerometer',
+        rawStream: () =>
+            _accelerometerEventStream(samplingPeriod: _samplingPeriod).map(
+              (e) => AccelerometerSample(
+                x: e.x,
+                y: e.y,
+                z: e.z,
+                timestamp: e.timestamp,
+              ),
+            ),
+      );
 
   @override
-  late final Stream<Result<UserAccelerometerSample>> userAccelerometer = _observe<UserAccelerometerSample>(
-    sensorName: 'User accelerometer',
-    rawStream: () => _userAccelerometerEventStream(samplingPeriod: _samplingPeriod).map(
-      (e) => UserAccelerometerSample(x: e.x, y: e.y, z: e.z, timestamp: e.timestamp),
-    ),
-  );
+  late final Stream<Result<UserAccelerometerSample>> userAccelerometer =
+      _observe<UserAccelerometerSample>(
+        sensorName: 'User accelerometer',
+        rawStream: () =>
+            _userAccelerometerEventStream(samplingPeriod: _samplingPeriod).map(
+              (e) => UserAccelerometerSample(
+                x: e.x,
+                y: e.y,
+                z: e.z,
+                timestamp: e.timestamp,
+              ),
+            ),
+      );
 
   @override
-  late final Stream<Result<GyroscopeSample>> gyroscope = _observe<GyroscopeSample>(
-    sensorName: 'Gyroscope',
-    rawStream: () => _gyroscopeEventStream(samplingPeriod: _samplingPeriod).map(
-      (e) => GyroscopeSample(x: e.x, y: e.y, z: e.z, timestamp: e.timestamp),
-    ),
-  );
+  late final Stream<Result<GyroscopeSample>> gyroscope =
+      _observe<GyroscopeSample>(
+        sensorName: 'Gyroscope',
+        rawStream: () =>
+            _gyroscopeEventStream(samplingPeriod: _samplingPeriod).map(
+              (e) => GyroscopeSample(
+                x: e.x,
+                y: e.y,
+                z: e.z,
+                timestamp: e.timestamp,
+              ),
+            ),
+      );
 
   /// Wraps a raw plugin stream into a memoized, [Result]-typed broadcast
   /// stream with unavailability-by-timeout and error mapping.
@@ -74,7 +103,10 @@ class SensorsPlusMotionSensorRepository implements MotionSensorRepository {
   /// torn down when the last listener cancels (standard broadcast
   /// [StreamController] semantics) — no sensor hardware registration stays
   /// alive with nobody observing it.
-  Stream<Result<T>> _observe<T>({required String sensorName, required Stream<T> Function() rawStream}) {
+  Stream<Result<T>> _observe<T>({
+    required String sensorName,
+    required Stream<T> Function() rawStream,
+  }) {
     late final StreamController<Result<T>> controller;
     StreamSubscription<T>? subscription;
     Timer? timeoutTimer;
@@ -105,7 +137,11 @@ class SensorsPlusMotionSensorRepository implements MotionSensorRepository {
           onError: (Object error, StackTrace stackTrace) {
             timeoutTimer?.cancel();
             if (!controller.isClosed) {
-              controller.add(Result.failure(UnexpectedFailure('$sensorName stream error: $error')));
+              controller.add(
+                Result.failure(
+                  UnexpectedFailure('$sensorName stream error: $error'),
+                ),
+              );
             }
           },
         );

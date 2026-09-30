@@ -24,16 +24,22 @@ const _storageKey = 'session_history.records';
 /// discarding the whole history or throwing — the practical, simpler
 /// analog of `evie`'s versioned-migration discipline at this storage
 /// tier's scale (one JSON blob, not a relational schema).
-class SharedPreferencesSessionHistoryRepository implements SessionHistoryRepository {
+class SharedPreferencesSessionHistoryRepository
+    implements SessionHistoryRepository {
   @override
   Future<void> record(SessionRecord record) async {
     final prefs = await SharedPreferences.getInstance();
     final existing = await getAll();
     final updated = [...existing, record];
     final trimmed = updated.length > SessionHistoryConfig.maxStoredRecords
-        ? updated.sublist(updated.length - SessionHistoryConfig.maxStoredRecords)
+        ? updated.sublist(
+            updated.length - SessionHistoryConfig.maxStoredRecords,
+          )
         : updated;
-    await prefs.setString(_storageKey, jsonEncode(trimmed.map(_encode).toList()));
+    await prefs.setString(
+      _storageKey,
+      jsonEncode(trimmed.map(_encode).toList()),
+    );
   }
 
   @override
@@ -45,7 +51,10 @@ class SharedPreferencesSessionHistoryRepository implements SessionHistoryReposit
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! List) return const [];
-      return [for (final entry in decoded) if (_tryDecode(entry) case final record?) record];
+      return [
+        for (final entry in decoded)
+          if (_tryDecode(entry) case final record?) record,
+      ];
     } catch (_) {
       return const [];
     }
@@ -66,7 +75,9 @@ class SharedPreferencesSessionHistoryRepository implements SessionHistoryReposit
       return SessionRecord(
         startedAt: DateTime.parse(entry['startedAt'] as String),
         totalDuration: Duration(milliseconds: entry['totalDurationMs'] as int),
-        focusedDuration: Duration(milliseconds: entry['focusedDurationMs'] as int),
+        focusedDuration: Duration(
+          milliseconds: entry['focusedDurationMs'] as int,
+        ),
         outcome: SessionOutcome.values.byName(entry['outcome'] as String),
         violationCount: entry['violationCount'] as int,
         callExemptionCount: entry['callExemptionCount'] as int,

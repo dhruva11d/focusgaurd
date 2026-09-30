@@ -1,9 +1,13 @@
+import 'dart:ui' show SemanticsFlag;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:untitled5/app/app.dart';
 import 'package:untitled5/app/config/environment.dart';
 import 'package:untitled5/app/di/injector.dart';
+import '../pump_helpers.dart';
+import 'package:untitled5/design/floating_pill_nav.dart';
 
 void main() {
   setUp(() {
@@ -12,52 +16,106 @@ void main() {
     // through: without it, SharedPreferences.getInstance() has no
     // platform channel to answer it in a widget test.
     SharedPreferences.setMockInitialValues({});
-    configureDependencies(const Environment(flavor: BuildFlavor.dev, supabaseUrl: '', supabaseKey: ''));
+    configureDependencies(
+      const Environment(
+        flavor: BuildFlavor.dev,
+        supabaseUrl: '',
+        supabaseKey: '',
+      ),
+    );
   });
 
   tearDown(() async {
     await sl.reset();
   });
 
-  testWidgets('app boots to Home and navigates to Settings and back', (tester) async {
-    await tester.pumpWidget(const FocusGuardApp());
-    await tester.pumpAndSettle();
-
-    expect(find.text('FocusGuard'), findsOneWidget);
-    expect(find.text('0m focused'), findsOneWidget);
-    expect(find.text('No sessions yet'), findsOneWidget);
-
-    await tester.tap(find.byTooltip('Settings'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Settings'), findsOneWidget);
-    expect(find.text('Appearance'), findsOneWidget);
-
-    await tester.tap(find.text('Dark'));
-    await tester.pumpAndSettle();
-
-    expect(Theme.of(tester.element(find.text('Appearance'))).brightness, Brightness.dark);
-  });
-
-  testWidgets('starting a session from Home reaches the real placement screen through the real router/DI', (
+  testWidgets('app boots to Home and navigates to Settings and back', (
     tester,
   ) async {
     await tester.pumpWidget(const FocusGuardApp());
-    await tester.pumpAndSettle();
-
-    expect(find.text('Start Focus Session'), findsOneWidget);
-
-    await tester.tap(find.text('Start Focus Session'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('New Focus Session'), findsOneWidget);
-
-    await tester.tap(find.text('Start Focus Session'));
-    // Not pumpAndSettle(): the placement screen has an indeterminate
-    // CircularProgressIndicator, which animates forever.
+    // Not pumpAndSettle(): Home sits on AmbientBackground, which now
+    // drifts continuously (see its doc comment) — same "bounded pump
+    // instead of pumpAndSettle" fix already used below for the placement
+    // screen's indeterminate spinner.
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('Place your phone face-down'), findsOneWidget);
+    expect(find.text('FocusGuard'), findsOneWidget);
+    expect(find.text('0m'), findsOneWidget);
+    expect(find.text('focused'), findsOneWidget);
+    expect(find.text('No sessions yet'), findsOneWidget);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(FloatingPillNav),
+        matching: find.byIcon(Icons.settings_outlined),
+      ),
+    );
+    await pumpSettled(tester);
+
+    // The tab label plus the Settings page's own title.
+    expect(find.text('Settings'), findsNWidgets(2));
+    expect(find.text('Appearance'), findsOneWidget);
+
+    await tester.tap(find.text('Dark'));
+    await pumpSettled(tester);
+
+    expect(
+      Theme.of(tester.element(find.text('Appearance'))).brightness,
+      Brightness.dark,
+    );
+  });
+
+  testWidgets(
+    'starting a session from Home reaches the real placement screen through the real router/DI',
+    (tester) async {
+      await tester.pumpWidget(const FocusGuardApp());
+      // Not pumpAndSettle() — same reason as the other test in this file.
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('Start Focus Session'), findsOneWidget);
+
+      await tester.tap(find.text('Start Focus Session'));
+      await pumpSettled(tester);
+
+      expect(find.text('New Focus Session'), findsOneWidget);
+
+      await tester.tap(find.text('Start Focus Session'));
+      // Not pumpAndSettle(): the placement screen has an indeterminate
+      // CircularProgressIndicator, which animates forever.
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('Place your phone face-down'), findsOneWidget);
+    },
+  );
+
+  testWidgets('every bottom-nav tab is labelled for screen readers', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(const FocusGuardApp());
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    // Only the selected tab (Focus) shows a visible label; the others are
+    // icon-only but must still be announced.
+    for (final label in ['Focus', 'History', 'Settings']) {
+      final node = tester.getSemantics(
+        find.descendant(
+          of: find.byType(FloatingPillNav),
+          matching: find.bySemanticsLabel(label),
+        ),
+      );
+      expect(node.label, label);
+    }
+    expect(
+      tester
+          .getSemantics(find.bySemanticsLabel('Focus'))
+          .hasFlag(SemanticsFlag.isSelected),
+      isTrue,
+    );
+    semantics.dispose();
   });
 }

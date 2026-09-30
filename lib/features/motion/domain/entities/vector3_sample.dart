@@ -10,7 +10,12 @@ import 'package:equatable/equatable.dart';
 /// isolate/UI-thread scheduling jitter and must never be used for motion
 /// math (see Phase 3, which will compute durations from these timestamps).
 sealed class Vector3Sample extends Equatable {
-  const Vector3Sample({required this.x, required this.y, required this.z, required this.timestamp});
+  const Vector3Sample({
+    required this.x,
+    required this.y,
+    required this.z,
+    required this.timestamp,
+  });
 
   final double x;
   final double y;
@@ -30,7 +35,12 @@ sealed class Vector3Sample extends Equatable {
 
 /// Raw accelerometer reading — includes gravity.
 final class AccelerometerSample extends Vector3Sample {
-  const AccelerometerSample({required super.x, required super.y, required super.z, required super.timestamp});
+  const AccelerometerSample({
+    required super.x,
+    required super.y,
+    required super.z,
+    required super.timestamp,
+  });
 }
 
 /// Accelerometer reading with gravity removed (device-reported estimate).
@@ -45,5 +55,10 @@ final class UserAccelerometerSample extends Vector3Sample {
 
 /// Raw gyroscope reading — angular velocity in rad/s per axis.
 final class GyroscopeSample extends Vector3Sample {
-  const GyroscopeSample({required super.x, required super.y, required super.z, required super.timestamp});
+  const GyroscopeSample({
+    required super.x,
+    required super.y,
+    required super.z,
+    required super.timestamp,
+  });
 }

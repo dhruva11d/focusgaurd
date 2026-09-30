@@ -123,16 +123,22 @@ class FocusSessionCubit extends Cubit<FocusSessionState> {
         remaining: duration,
       ),
     );
-    _physicalStateSub = _physicalStateRepository.physicalState.listen(_onPhysicalStateReading);
+    _physicalStateSub = _physicalStateRepository.physicalState.listen(
+      _onPhysicalStateReading,
+    );
     _callStateSub = _callStateRepository.callState.listen(_onCallStateReading);
     unawaited(_foregroundServiceController.start());
   }
 
   void _onCallStateReading(Result<CallState> result) {
     final previous = _lastKnownCallState;
-    _lastKnownCallState = result.fold((callState) => callState, (failure) => CallState.none);
+    _lastKnownCallState = result.fold(
+      (callState) => callState,
+      (failure) => CallState.none,
+    );
 
-    final callJustEnded = previous != CallState.none && _lastKnownCallState == CallState.none;
+    final callJustEnded =
+        previous != CallState.none && _lastKnownCallState == CallState.none;
     if (callJustEnded) {
       _awaitingPostCallRearm = true;
     }
@@ -143,24 +149,43 @@ class FocusSessionCubit extends Cubit<FocusSessionState> {
       _awaitingPostCallRearm = false;
     }
 
-    if (state.status == FocusSessionStatus.waitingForPlacement && reading.state == PhysicalState.faceDown) {
-      emit(state.copyWith(status: FocusSessionStatus.arming, physicalState: reading));
+    if (state.status == FocusSessionStatus.waitingForPlacement &&
+        reading.state == PhysicalState.faceDown) {
+      emit(
+        state.copyWith(
+          status: FocusSessionStatus.arming,
+          physicalState: reading,
+        ),
+      );
       _arm();
       return;
     }
 
-    if (state.status == FocusSessionStatus.active && isFocusViolation(reading.state)) {
-      final exempt = isCallExempt(_lastKnownCallState) || _awaitingPostCallRearm;
+    if (state.status == FocusSessionStatus.active &&
+        isFocusViolation(reading.state)) {
+      final exempt =
+          isCallExempt(_lastKnownCallState) || _awaitingPostCallRearm;
       if (exempt) {
-        emit(state.copyWith(physicalState: reading, callExemptionCount: state.callExemptionCount + 1));
+        emit(
+          state.copyWith(
+            physicalState: reading,
+            callExemptionCount: state.callExemptionCount + 1,
+          ),
+        );
       } else {
         _interrupt(reading);
       }
       return;
     }
 
-    if (state.status == FocusSessionStatus.interrupted && reading.state == PhysicalState.faceDown) {
-      emit(state.copyWith(status: FocusSessionStatus.resuming, physicalState: reading));
+    if (state.status == FocusSessionStatus.interrupted &&
+        reading.state == PhysicalState.faceDown) {
+      emit(
+        state.copyWith(
+          status: FocusSessionStatus.resuming,
+          physicalState: reading,
+        ),
+      );
       _resumeAfterInterruption();
       return;
     }
@@ -179,7 +204,12 @@ class FocusSessionCubit extends Cubit<FocusSessionState> {
   }
 
   void _enterActive() {
-    emit(state.copyWith(status: FocusSessionStatus.active, remaining: _timer!.remaining));
+    emit(
+      state.copyWith(
+        status: FocusSessionStatus.active,
+        remaining: _timer!.remaining,
+      ),
+    );
     _ticker = Timer.periodic(_tickInterval, (_) => _onTick());
   }
 

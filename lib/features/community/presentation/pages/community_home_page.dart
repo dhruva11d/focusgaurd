@@ -3,6 +3,13 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/di/injector.dart';
 import '../../../../app/router/app_routes.dart';
+import '../../../../app/theme/app_gradients.dart';
+import '../../../../app/theme/app_palette.dart';
+import '../../../../app/theme/app_spacing.dart';
+import '../../../../design/ambient_background.dart';
+import '../../../../design/fade_slide_in.dart';
+import '../../../../design/glow_action_tile.dart';
+import '../../../../design/hairline.dart';
 import '../../../settings/domain/repositories/settings_repository.dart';
 import '../../../mode_selection/domain/entities/focus_mode.dart';
 
@@ -28,46 +35,77 @@ class CommunityHomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Community'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.person_outline),
-            tooltip: 'Switch to Personal',
-            onPressed: () => _switchToPersonal(context),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Focus together.', style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 20),
-              _CommunityActionTile(
-                icon: Icons.add_circle_outline,
-                title: 'Create a room',
-                subtitle: 'Start a shared focus session.',
-                onTap: () => context.goNamed(AppRoutes.createRoomName),
-              ),
-              const SizedBox(height: 12),
-              _CommunityActionTile(
-                icon: Icons.qr_code_2_outlined,
-                title: 'Join a room',
-                subtitle: 'Enter a room with a 6-digit code.',
-                onTap: () => context.goNamed(AppRoutes.joinRoomName),
-              ),
-              const SizedBox(height: 12),
-              _CommunityActionTile(
-                icon: Icons.history,
-                title: 'History',
-                subtitle: 'Your past community sessions.',
-                onTap: () => context.goNamed(AppRoutes.communityHistoryName),
-              ),
-            ],
+    final palette = context.palette;
+    return AmbientBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          title: const Text('Community'),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.person_outline),
+              tooltip: 'Switch to Personal',
+              onPressed: () => _switchToPersonal(context),
+            ),
+          ],
+        ),
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.xl),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                FadeSlideIn(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'Focus together.',
+                        style: Theme.of(context).textTheme.headlineSmall,
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        'Share a room, stay accountable.',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: palette.onSurfaceMuted,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xl),
+                      // Create > Join > History is a hierarchy, not three
+                      // equal choices (doc §25.20-21: "they don't need
+                      // equal visual weight... avoid three giant cards").
+                      // Only the primary action gets the glowing tile
+                      // treatment; Join and History are quieter rows below
+                      // it.
+                      GlowActionTile(
+                        icon: Icons.add_circle_outline,
+                        title: 'Create a room',
+                        subtitle: 'Start a shared focus session.',
+                        gradientColors: AppGradients.accent,
+                        onTap: () =>
+                            context.pushNamed(AppRoutes.createRoomName),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xl),
+                _QuietActionRow(
+                  icon: Icons.qr_code_2_outlined,
+                  title: 'Join a room',
+                  subtitle: 'Enter a room with a 6-digit code.',
+                  onTap: () => context.pushNamed(AppRoutes.joinRoomName),
+                ),
+                const Hairline(),
+                _QuietActionRow(
+                  icon: Icons.history_outlined,
+                  title: 'History',
+                  subtitle: 'Your past community sessions.',
+                  onTap: () =>
+                      context.pushNamed(AppRoutes.communityHistoryName),
+                ),
+                const Hairline(),
+              ],
+            ),
           ),
         ),
       ),
@@ -75,8 +113,17 @@ class CommunityHomePage extends StatelessWidget {
   }
 }
 
-class _CommunityActionTile extends StatelessWidget {
-  const _CommunityActionTile({required this.icon, required this.title, required this.subtitle, required this.onTap});
+/// A secondary action, deliberately plainer than [GlowActionTile] — icon +
+/// title/subtitle + chevron, no glass surface or glow of its own. Keeps
+/// "Join a room" and "History" from competing visually with "Create a
+/// room" for attention on this screen.
+class _QuietActionRow extends StatelessWidget {
+  const _QuietActionRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
 
   final IconData icon;
   final String title;
@@ -85,14 +132,27 @@ class _CommunityActionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: ListTile(
-        contentPadding: const EdgeInsets.all(16),
-        leading: Icon(icon, size: 32, color: Theme.of(context).colorScheme.primary),
-        title: Text(title, style: Theme.of(context).textTheme.titleMedium),
-        subtitle: Text(subtitle),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: onTap,
+    final palette = context.palette;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        child: Row(
+          children: [
+            Icon(icon, color: palette.onSurfaceMuted, size: 22),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: Theme.of(context).textTheme.bodyMedium),
+                  Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right, color: palette.onSurfaceFaint),
+          ],
+        ),
       ),
     );
   }

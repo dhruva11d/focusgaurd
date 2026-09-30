@@ -33,5 +33,12 @@ class CommunityHistoryEntry extends Equatable {
   final int violationCount;
 
   @override
-  List<Object?> get props => [roomName, joinedAt, completedAt, durationSeconds, state, violationCount];
+  List<Object?> get props => [
+    roomName,
+    joinedAt,
+    completedAt,
+    durationSeconds,
+    state,
+    violationCount,
+  ];
 }

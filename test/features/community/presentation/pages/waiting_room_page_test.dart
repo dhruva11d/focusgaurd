@@ -12,6 +12,7 @@ import 'package:untitled5/features/community/presentation/waiting_room_args.dart
 
 import '../../fake_community_session_repository.dart';
 import '../../fake_room_repository.dart';
+import 'package:untitled5/design/primary_action_button.dart';
 
 void main() {
   late FakeRoomRepository roomRepository;
@@ -126,7 +127,7 @@ void main() {
       await tester.pumpWidget(harness(hostArgs()));
       await tester.pump();
 
-      expect(find.widgetWithText(FilledButton, 'Start Session'), findsOneWidget);
+      expect(find.widgetWithText(PrimaryActionButton, 'Start Session'), findsOneWidget);
     });
 
     testWidgets('tapping Start Session starts the session with the collected duration and navigates', (
@@ -135,7 +136,7 @@ void main() {
       await tester.pumpWidget(harness(hostArgs(hostDurationSeconds: 900)));
       await tester.pump();
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Start Session'));
+      await tester.tap(find.widgetWithText(PrimaryActionButton, 'Start Session'));
       await tester.pump();
       await tester.pump();
 
@@ -150,7 +151,7 @@ void main() {
       await tester.pumpWidget(harness(hostArgs()));
       await tester.pump();
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Start Session'));
+      await tester.tap(find.widgetWithText(PrimaryActionButton, 'Start Session'));
       await tester.pump();
       await tester.pump();
 
@@ -172,7 +173,7 @@ void main() {
       await tester.pumpWidget(harness(participantArgs()));
       await tester.pump();
 
-      expect(find.widgetWithText(FilledButton, 'Start Session'), findsNothing);
+      expect(find.widgetWithText(PrimaryActionButton, 'Start Session'), findsNothing);
 
       await tester.pumpWidget(const SizedBox()); // dispose — cancels the poll timer
     });

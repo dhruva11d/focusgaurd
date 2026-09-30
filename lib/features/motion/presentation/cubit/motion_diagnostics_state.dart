@@ -7,7 +7,11 @@ import '../../domain/entities/vector3_sample.dart';
 /// Diagnostics view of a single sensor channel: last known sample (if any),
 /// last known failure (if any), and whether we've heard from it recently.
 class SensorChannelDiagnostics<T extends Vector3Sample> extends Equatable {
-  const SensorChannelDiagnostics({this.latestSample, this.failure, this.isStale = true});
+  const SensorChannelDiagnostics({
+    this.latestSample,
+    this.failure,
+    this.isStale = true,
+  });
 
   final T? latestSample;
   final AppFailure? failure;
@@ -18,7 +22,11 @@ class SensorChannelDiagnostics<T extends Vector3Sample> extends Equatable {
   /// sensor's current state" without claiming the sensor definitely failed.
   final bool isStale;
 
-  SensorChannelDiagnostics<T> copyWith({T? latestSample, AppFailure? failure, bool? isStale}) {
+  SensorChannelDiagnostics<T> copyWith({
+    T? latestSample,
+    AppFailure? failure,
+    bool? isStale,
+  }) {
     return SensorChannelDiagnostics<T>(
       latestSample: latestSample ?? this.latestSample,
       failure: failure ?? this.failure,
@@ -70,5 +78,10 @@ class MotionDiagnosticsState extends Equatable {
   }
 
   @override
-  List<Object?> get props => [accelerometer, userAccelerometer, gyroscope, physicalState];
+  List<Object?> get props => [
+    accelerometer,
+    userAccelerometer,
+    gyroscope,
+    physicalState,
+  ];
 }

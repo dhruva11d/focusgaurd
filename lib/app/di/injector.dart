@@ -72,19 +72,30 @@ final GetIt sl = GetIt.instance;
 void configureDependencies(Environment environment) {
   sl.registerSingleton<Environment>(environment);
 
-  sl.registerLazySingleton<SettingsRepository>(SharedPreferencesSettingsRepository.new);
+  sl.registerLazySingleton<SettingsRepository>(
+    SharedPreferencesSettingsRepository.new,
+  );
   sl.registerFactory<ThemeCubit>(() => ThemeCubit(sl<SettingsRepository>()));
 
-  sl.registerLazySingleton<MotionSensorRepository>(SensorsPlusMotionSensorRepository.new);
+  sl.registerLazySingleton<MotionSensorRepository>(
+    SensorsPlusMotionSensorRepository.new,
+  );
   sl.registerLazySingleton<PhysicalStateRepository>(
     () => MotionBackedPhysicalStateRepository(sl<MotionSensorRepository>()),
   );
   sl.registerFactory<MotionDiagnosticsCubit>(
-    () => MotionDiagnosticsCubit(sl<MotionSensorRepository>(), sl<PhysicalStateRepository>()),
+    () => MotionDiagnosticsCubit(
+      sl<MotionSensorRepository>(),
+      sl<PhysicalStateRepository>(),
+    ),
   );
 
-  sl.registerLazySingleton<CallStateRepository>(TelephonyCallStateRepository.new);
-  sl.registerLazySingleton<ForegroundServiceController>(NativeForegroundServiceController.new);
+  sl.registerLazySingleton<CallStateRepository>(
+    TelephonyCallStateRepository.new,
+  );
+  sl.registerLazySingleton<ForegroundServiceController>(
+    NativeForegroundServiceController.new,
+  );
   sl.registerLazySingleton<FocusSessionCubit>(
     () => FocusSessionCubit(
       sl<PhysicalStateRepository>(),
@@ -94,17 +105,32 @@ void configureDependencies(Environment environment) {
   );
 
   sl.registerLazySingleton<AlarmPlayer>(AssetAlarmPlayer.new);
-  sl.registerSingleton<AlarmCubit>(AlarmCubit(sl<AlarmPlayer>(), sl<FocusSessionCubit>()));
-
-  sl.registerLazySingleton<SessionHistoryRepository>(SharedPreferencesSessionHistoryRepository.new);
-  sl.registerSingleton<SessionHistoryRecorder>(
-    SessionHistoryRecorder(sl<FocusSessionCubit>(), sl<SessionHistoryRepository>()),
+  sl.registerSingleton<AlarmCubit>(
+    AlarmCubit(sl<AlarmPlayer>(), sl<FocusSessionCubit>()),
   );
-  sl.registerFactory<SessionHistoryCubit>(() => SessionHistoryCubit(sl<SessionHistoryRepository>()));
 
-  sl.registerLazySingleton<NotificationPolicyRepository>(NativeNotificationPolicyRepository.new);
+  sl.registerLazySingleton<SessionHistoryRepository>(
+    SharedPreferencesSessionHistoryRepository.new,
+  );
+  sl.registerSingleton<SessionHistoryRecorder>(
+    SessionHistoryRecorder(
+      sl<FocusSessionCubit>(),
+      sl<SessionHistoryRepository>(),
+    ),
+  );
+  sl.registerFactory<SessionHistoryCubit>(
+    () => SessionHistoryCubit(sl<SessionHistoryRepository>()),
+  );
+
+  sl.registerLazySingleton<NotificationPolicyRepository>(
+    NativeNotificationPolicyRepository.new,
+  );
   sl.registerSingleton<NotificationPolicyCubit>(
-    NotificationPolicyCubit(sl<NotificationPolicyRepository>(), sl<SettingsRepository>(), sl<FocusSessionCubit>()),
+    NotificationPolicyCubit(
+      sl<NotificationPolicyRepository>(),
+      sl<SettingsRepository>(),
+      sl<FocusSessionCubit>(),
+    ),
   );
 
   // Community Mode — `SupabaseClientProvider` and the repositories below
@@ -114,9 +140,15 @@ void configureDependencies(Environment environment) {
   // `RoomRepository`/`CommunitySessionRepository`, which is what keeps
   // Personal Mode's "never touches the network" claim true in practice
   // (see `SupabaseClientProvider`'s doc comment).
-  sl.registerLazySingleton<SupabaseClientProvider>(() => SupabaseClientProvider(sl<Environment>()));
-  sl.registerLazySingleton<IdentityRepository>(() => SupabaseIdentityRepository(sl<SupabaseClientProvider>()));
-  sl.registerLazySingleton<RoomRepository>(() => SupabaseRoomRepository(sl<SupabaseClientProvider>()));
+  sl.registerLazySingleton<SupabaseClientProvider>(
+    () => SupabaseClientProvider(sl<Environment>()),
+  );
+  sl.registerLazySingleton<IdentityRepository>(
+    () => SupabaseIdentityRepository(sl<SupabaseClientProvider>()),
+  );
+  sl.registerLazySingleton<RoomRepository>(
+    () => SupabaseRoomRepository(sl<SupabaseClientProvider>()),
+  );
   sl.registerLazySingleton<CommunitySessionRepository>(
     () => SupabaseCommunitySessionRepository(sl<SupabaseClientProvider>()),
   );
@@ -127,6 +159,10 @@ void configureDependencies(Environment environment) {
   // `CommunityFocusMonitorCubit`'s doc comment for why it doesn't need
   // `AlarmCubit`'s eager-singleton-observer pattern.
   sl.registerFactory<CommunityFocusMonitorCubit>(
-    () => CommunityFocusMonitorCubit(sl<PhysicalStateRepository>(), sl<CallStateRepository>(), sl<AlarmPlayer>()),
+    () => CommunityFocusMonitorCubit(
+      sl<PhysicalStateRepository>(),
+      sl<CallStateRepository>(),
+      sl<AlarmPlayer>(),
+    ),
   );
 }

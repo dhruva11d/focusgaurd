@@ -11,7 +11,10 @@ abstract class RoomRepository {
   /// `role = 'host'` — two writes the RLS policies require to happen in
   /// this order (see `supabase/schema.sql`'s "Ensure host becomes a room
   /// member" note).
-  Future<Result<Room>> createRoom({required String name, required String hostUserId});
+  Future<Result<Room>> createRoom({
+    required String name,
+    required String hostUserId,
+  });
 
   /// Looks up an open room by its 6-digit code. [NotFoundFailure] if no
   /// open room matches — a closed or never-existing code look identical
@@ -19,7 +22,10 @@ abstract class RoomRepository {
   Future<Result<Room>> findOpenRoomByCode(String code);
 
   /// Adds [userId] to [roomId] as a participant.
-  Future<Result<void>> joinRoom({required String roomId, required String userId});
+  Future<Result<void>> joinRoom({
+    required String roomId,
+    required String userId,
+  });
 
   /// The room's current roster (host + participants), for the Waiting
   /// Room screen. A one-time fetch — no live updates yet (that's a later

@@ -78,7 +78,9 @@ class PhysicalStateDetector {
     );
   }
 
-  PhysicalStateReading onUserAccelerometer(Result<UserAccelerometerSample> result) {
+  PhysicalStateReading onUserAccelerometer(
+    Result<UserAccelerometerSample> result,
+  ) {
     return result.fold(
       (sample) {
         _userAccelFailure = null;
@@ -128,7 +130,9 @@ class PhysicalStateDetector {
     _calmSince = null;
     _notCalmSince = null;
     _restingOrientationBeforeMotion = null;
-    return _setReading(PhysicalStateReading(state: PhysicalState.unknown, failure: failure));
+    return _setReading(
+      PhysicalStateReading(state: PhysicalState.unknown, failure: failure),
+    );
   }
 
   PhysicalStateReading _recompute(DateTime now) {
@@ -143,7 +147,8 @@ class PhysicalStateDetector {
     }
 
     final isCalm =
-        userAccel.magnitude < PhysicalStateDetectionConfig.motionMagnitudeThreshold &&
+        userAccel.magnitude <
+            PhysicalStateDetectionConfig.motionMagnitudeThreshold &&
         gyro.magnitude < PhysicalStateDetectionConfig.rotationThreshold;
 
     if (isCalm) {
@@ -155,10 +160,13 @@ class PhysicalStateDetector {
     }
 
     final stableConfirmed =
-        _calmSince != null && now.difference(_calmSince!) >= PhysicalStateDetectionConfig.stabilizationDuration;
+        _calmSince != null &&
+        now.difference(_calmSince!) >=
+            PhysicalStateDetectionConfig.stabilizationDuration;
     final motionConfirmed =
         _notCalmSince != null &&
-        now.difference(_notCalmSince!) >= PhysicalStateDetectionConfig.motionConfirmDuration;
+        now.difference(_notCalmSince!) >=
+            PhysicalStateDetectionConfig.motionConfirmDuration;
 
     final orientation = _classifyOrientation();
     final next = _transition(
@@ -188,7 +196,9 @@ class PhysicalStateDetector {
 
     if (atRestGroup) {
       if (motionConfirmed) {
-        _restingOrientationBeforeMotion = current == PhysicalState.unknown ? null : current;
+        _restingOrientationBeforeMotion = current == PhysicalState.unknown
+            ? null
+            : current;
         return PhysicalState.moving;
       }
       if (stableConfirmed) {
@@ -205,7 +215,8 @@ class PhysicalStateDetector {
 
     // Currently moving or pickupCandidate.
     if (stableConfirmed) {
-      final wasFaceDown = _restingOrientationBeforeMotion == PhysicalState.faceDown;
+      final wasFaceDown =
+          _restingOrientationBeforeMotion == PhysicalState.faceDown;
       _restingOrientationBeforeMotion = null;
       return switch (orientation) {
         _Orientation.faceDown when wasFaceDown => PhysicalState.placedDown,
@@ -224,7 +235,8 @@ class PhysicalStateDetector {
     if (current == PhysicalState.moving &&
         _restingOrientationBeforeMotion == PhysicalState.faceDown &&
         _notCalmSince != null &&
-        now.difference(_notCalmSince!) >= PhysicalStateDetectionConfig.pickupEvidenceDuration) {
+        now.difference(_notCalmSince!) >=
+            PhysicalStateDetectionConfig.pickupEvidenceDuration) {
       return PhysicalState.pickupCandidate;
     }
 
@@ -235,7 +247,8 @@ class PhysicalStateDetector {
     final norm = math.sqrt(_gx * _gx + _gy * _gy + _gz * _gz);
     if (norm < 1e-6) return _Orientation.ambiguous;
     final nz = _gz / norm;
-    const threshold = PhysicalStateDetectionConfig.orientationConfidenceThreshold;
+    const threshold =
+        PhysicalStateDetectionConfig.orientationConfidenceThreshold;
     if (nz <= -threshold) return _Orientation.faceDown;
     if (nz >= threshold) return _Orientation.faceUp;
     return _Orientation.ambiguous;

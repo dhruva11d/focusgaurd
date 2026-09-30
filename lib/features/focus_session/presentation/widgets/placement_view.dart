@@ -41,7 +41,9 @@ class PlacementView extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     PhoneVisualization(
-                      state: arming ? PhoneVisualState.stabilizing : PhoneVisualState.waiting,
+                      state: arming
+                          ? PhoneVisualState.stabilizing
+                          : PhoneVisualState.waiting,
                     ),
                     const SizedBox(height: AppSpacing.xl),
                     Text(
@@ -54,12 +56,16 @@ class PlacementView extends StatelessWidget {
                       Text(
                         'Can\'t detect placement: ${userFacingMessage(failure)}',
                         textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: palette.violation),
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: palette.violation,
+                        ),
                       )
                     else
                       Text(
                         arming ? 'Stabilizing…' : 'Waiting for placement…',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: palette.onSurfaceMuted),
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: palette.onSurfaceMuted,
+                        ),
                       ),
                     const SizedBox(height: AppSpacing.xl),
                     TextButton(

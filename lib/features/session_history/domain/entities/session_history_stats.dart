@@ -62,7 +62,9 @@ class SessionHistoryStats extends Equatable {
       completedSessions: completed,
       interruptedSessions: interrupted,
       totalFocusedDuration: totalFocused,
-      averageSessionLength: Duration(microseconds: totalFocused.inMicroseconds ~/ records.length),
+      averageSessionLength: Duration(
+        microseconds: totalFocused.inMicroseconds ~/ records.length,
+      ),
       totalViolations: totalViolations,
       totalCallExemptions: totalExemptions,
       longestUninterruptedSession: longestUninterrupted,

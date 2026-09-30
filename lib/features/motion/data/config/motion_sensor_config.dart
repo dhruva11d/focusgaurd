@@ -30,7 +30,9 @@ abstract final class MotionSensorConfig {
   /// ~50Hz, but rebuilding a widget tree that often is wasted work for a
   /// human-readable debug display. Intermediate samples are dropped
   /// (sample-and-hold), not queued.
-  static const Duration diagnosticsUiRefreshInterval = Duration(milliseconds: 100);
+  static const Duration diagnosticsUiRefreshInterval = Duration(
+    milliseconds: 100,
+  );
 
   /// Consecutive missed UI-refresh ticks after which a channel is shown as
   /// stale in diagnostics (~500ms of silence at the default refresh rate).

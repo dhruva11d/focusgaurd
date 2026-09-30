@@ -1,8 +1,8 @@
 import 'package:go_router/go_router.dart';
 
+import '../shell/main_shell.dart';
 import '../../features/focus_session/presentation/pages/focus_session_page.dart';
 import '../../features/focus_session/presentation/pages/session_setup_page.dart';
-import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/community/presentation/community_session_args.dart';
 import '../../features/community/presentation/pages/community_history_page.dart';
 import '../../features/community/presentation/pages/community_home_page.dart';
@@ -50,7 +50,7 @@ GoRouter buildAppRouter({String initialLocation = AppRoutes.home}) {
       GoRoute(
         path: AppRoutes.home,
         name: AppRoutes.homeName,
-        builder: (context, state) => const HomePage(),
+        builder: (context, state) => const MainShell(),
       ),
       GoRoute(
         path: AppRoutes.community,
@@ -70,12 +70,14 @@ GoRouter buildAppRouter({String initialLocation = AppRoutes.home}) {
       GoRoute(
         path: AppRoutes.waitingRoom,
         name: AppRoutes.waitingRoomName,
-        builder: (context, state) => WaitingRoomPage(args: state.extra as WaitingRoomArgs),
+        builder: (context, state) =>
+            WaitingRoomPage(args: state.extra as WaitingRoomArgs),
       ),
       GoRoute(
         path: AppRoutes.communitySession,
         name: AppRoutes.communitySessionName,
-        builder: (context, state) => CommunitySessionPage(args: state.extra as CommunitySessionArgs),
+        builder: (context, state) =>
+            CommunitySessionPage(args: state.extra as CommunitySessionArgs),
       ),
       GoRoute(
         path: AppRoutes.communityHistory,

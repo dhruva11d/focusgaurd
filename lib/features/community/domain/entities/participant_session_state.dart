@@ -2,7 +2,17 @@
 /// `supabase/schema.sql` exactly, including the values Phase 8 doesn't
 /// write yet (`focusing`, `callActive`) — so a later phase can start using
 /// them without another schema/enum migration.
-enum ParticipantSessionState { joined, preparing, secured, focusing, violation, callActive, returnRequired, completed, left }
+enum ParticipantSessionState {
+  joined,
+  preparing,
+  secured,
+  focusing,
+  violation,
+  callActive,
+  returnRequired,
+  completed,
+  left,
+}
 
 /// The DB stores snake_case (`return_required`, `call_active`); Dart enum
 /// names are camelCase — this is the one place that difference is bridged.
@@ -26,14 +36,15 @@ extension ParticipantSessionStateDbValue on ParticipantSessionState {
 /// this Dart build doesn't recognize yet (e.g. a value written by a newer
 /// app version) rather than throwing — the dashboard would rather show a
 /// participant as "just joined" than crash on an unrecognized row.
-ParticipantSessionState participantSessionStateFromDbValue(String value) => switch (value) {
-  'preparing' => ParticipantSessionState.preparing,
-  'secured' => ParticipantSessionState.secured,
-  'focusing' => ParticipantSessionState.focusing,
-  'violation' => ParticipantSessionState.violation,
-  'call_active' => ParticipantSessionState.callActive,
-  'return_required' => ParticipantSessionState.returnRequired,
-  'completed' => ParticipantSessionState.completed,
-  'left' => ParticipantSessionState.left,
-  _ => ParticipantSessionState.joined,
-};
+ParticipantSessionState participantSessionStateFromDbValue(String value) =>
+    switch (value) {
+      'preparing' => ParticipantSessionState.preparing,
+      'secured' => ParticipantSessionState.secured,
+      'focusing' => ParticipantSessionState.focusing,
+      'violation' => ParticipantSessionState.violation,
+      'call_active' => ParticipantSessionState.callActive,
+      'return_required' => ParticipantSessionState.returnRequired,
+      'completed' => ParticipantSessionState.completed,
+      'left' => ParticipantSessionState.left,
+      _ => ParticipantSessionState.joined,
+    };

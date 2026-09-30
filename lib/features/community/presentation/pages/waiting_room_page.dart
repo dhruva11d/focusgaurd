@@ -5,7 +5,13 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/di/injector.dart';
 import '../../../../app/router/app_routes.dart';
+import '../../../../app/theme/app_palette.dart';
+import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/error/user_facing_message.dart';
+import '../../../../design/ambient_background.dart';
+import '../../../../design/hairline.dart';
+import '../../../../design/primary_action_button.dart';
+import '../../../../design/section_label.dart';
 import '../../domain/entities/room_participant.dart';
 import '../../domain/repositories/community_session_repository.dart';
 import '../../domain/repositories/room_repository.dart';
@@ -34,7 +40,8 @@ class WaitingRoomPage extends StatefulWidget {
     CommunitySessionRepository? communitySessionRepository,
     this.pollInterval = const Duration(seconds: 5),
   }) : roomRepository = roomRepository ?? sl<RoomRepository>(),
-       communitySessionRepository = communitySessionRepository ?? sl<CommunitySessionRepository>();
+       communitySessionRepository =
+           communitySessionRepository ?? sl<CommunitySessionRepository>();
 
   final WaitingRoomArgs args;
   final RoomRepository roomRepository;
@@ -59,7 +66,10 @@ class _WaitingRoomPageState extends State<WaitingRoomPage> {
     _loadRoster();
     _checkForActiveSession();
     if (!widget.isHost) {
-      _pollTimer = Timer.periodic(widget.pollInterval, (_) => _checkForActiveSession());
+      _pollTimer = Timer.periodic(
+        widget.pollInterval,
+        (_) => _checkForActiveSession(),
+      );
     }
   }
 
@@ -87,14 +97,20 @@ class _WaitingRoomPageState extends State<WaitingRoomPage> {
   /// transient hiccup on a silent background check shouldn't interrupt the
   /// user with an error every [WaitingRoomPage.pollInterval].
   Future<void> _checkForActiveSession() async {
-    final result = await widget.communitySessionRepository.getActiveSession(widget.args.room.id);
+    final result = await widget.communitySessionRepository.getActiveSession(
+      widget.args.room.id,
+    );
     if (!mounted) return;
     result.fold((session) {
       if (session == null) return;
       _pollTimer?.cancel();
       context.goNamed(
         AppRoutes.communitySessionName,
-        extra: CommunitySessionArgs(session: session, room: widget.args.room, currentUserId: widget.args.currentUserId),
+        extra: CommunitySessionArgs(
+          session: session,
+          room: widget.args.room,
+          currentUserId: widget.args.currentUserId,
+        ),
       );
     }, (_) {});
   }
@@ -114,95 +130,148 @@ class _WaitingRoomPageState extends State<WaitingRoomPage> {
     result.fold(
       (session) => context.goNamed(
         AppRoutes.communitySessionName,
-        extra: CommunitySessionArgs(session: session, room: widget.args.room, currentUserId: widget.args.currentUserId),
+        extra: CommunitySessionArgs(
+          session: session,
+          room: widget.args.room,
+          currentUserId: widget.args.currentUserId,
+        ),
       ),
-      (failure) =>
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(userFacingMessage(failure)))),
+      (failure) => ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(userFacingMessage(failure)))),
     );
   }
-//
+
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final formattedCode = '${widget.args.room.code.substring(0, 3)} ${widget.args.room.code.substring(3)}';
+    final palette = context.palette;
+    final formattedCode =
+        '${widget.args.room.code.substring(0, 3)} ${widget.args.room.code.substring(3)}';
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.args.room.name),
-        leading: IconButton(
-          icon: const Icon(Icons.close),
-          tooltip: 'Back to Community',
-          onPressed: () => context.goNamed(AppRoutes.communityName),
+    return AmbientBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          title: Text(widget.args.room.name),
+          leading: IconButton(
+            icon: const Icon(Icons.close),
+            tooltip: 'Back to Community',
+            onPressed: () => context.goNamed(AppRoutes.communityName),
+          ),
+        ),
+        body: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: _loadRoster,
+                  child: ListView(
+                    padding: const EdgeInsets.all(AppSpacing.xl),
+                    children: [
+                      Center(
+                        child: Column(
+                          children: [
+                            Text(
+                              'ROOM CODE',
+                              style: Theme.of(context).textTheme.labelSmall,
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            Text(
+                              formattedCode,
+                              style: Theme.of(context).textTheme.displayLarge
+                                  ?.copyWith(letterSpacing: 4),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xxl),
+                      const SectionLabel('Participants'),
+                      const SizedBox(height: AppSpacing.sm),
+                      if (_errorMessage != null)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: AppSpacing.sm,
+                          ),
+                          child: Text(
+                            _errorMessage!,
+                            style: TextStyle(color: palette.violation),
+                          ),
+                        )
+                      else if (_roster == null)
+                        const SizedBox.shrink()
+                      else if (_roster!.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: AppSpacing.sm,
+                          ),
+                          child: Text(
+                            'No one here yet.',
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(color: palette.onSurfaceMuted),
+                          ),
+                        )
+                      else
+                        for (final participant in _roster!) ...[
+                          _ParticipantRow(participant: participant),
+                          const Hairline(),
+                        ],
+                    ],
+                  ),
+                ),
+              ),
+              if (widget.isHost)
+                Padding(
+                  padding: const EdgeInsets.all(AppSpacing.xl),
+                  child: PrimaryActionButton(
+                    label: _starting ? 'Starting…' : 'Start Session',
+                    onPressed: _starting ? null : _startSession,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: RefreshIndicator(
-                onRefresh: _loadRoster,
-                child: ListView(
-                  padding: const EdgeInsets.all(20),
-                  children: [
-                    Center(
-                      child: Column(
-                        children: [
-                          Text(
-                            'ROOM CODE',
-                            style: Theme.of(context).textTheme.labelSmall?.copyWith(letterSpacing: 2),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            formattedCode,
-                            style: Theme.of(
-                              context,
-                            ).textTheme.headlineMedium?.copyWith(letterSpacing: 4, fontWeight: FontWeight.bold),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 32),
-                    Text('Participants', style: Theme.of(context).textTheme.titleMedium),
-                    const SizedBox(height: 8),
-                    if (_errorMessage != null)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        child: Text(_errorMessage!, style: TextStyle(color: scheme.error)),
-                      )
-                    else if (_roster == null)
-                      const SizedBox.shrink()
-                    else if (_roster!.isEmpty)
-                      Text(
-                        'No one here yet.',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: scheme.outline),
-                      )
-                    else
-                      for (final participant in _roster!)
-                        Card(
-                          child: ListTile(
-                            leading: Icon(
-                              participant.role == RoomMemberRole.host ? Icons.star_outline : Icons.person_outline,
-                            ),
-                            title: Text(participant.displayName),
-                            subtitle: Text(participant.role == RoomMemberRole.host ? 'Host' : 'Participant'),
-                          ),
-                        ),
-                  ],
+    );
+  }
+}
+
+class _ParticipantRow extends StatelessWidget {
+  const _ParticipantRow({required this.participant});
+
+  final RoomParticipant participant;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final isHost = participant.role == RoomMemberRole.host;
+    final color = isHost ? palette.pending : palette.onSurfaceMuted;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      child: Row(
+        children: [
+          Icon(
+            isHost ? Icons.star_outline : Icons.person_outline,
+            color: color,
+            size: 22,
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  participant.displayName,
+                  style: Theme.of(context).textTheme.bodyMedium,
                 ),
-              ),
+                Text(
+                  isHost ? 'Host' : 'Participant',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
             ),
-            if (widget.isHost)
-              Padding(
-                padding: const EdgeInsets.all(20),
-                child: FilledButton(
-                  onPressed: _starting ? null : _startSession,
-                  child: _starting
-                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Text('Start Session'),
-                ),
-              ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

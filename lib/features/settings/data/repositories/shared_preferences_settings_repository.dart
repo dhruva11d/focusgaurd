@@ -6,7 +6,8 @@ import '../../domain/repositories/settings_repository.dart';
 
 const _themeModeKey = 'settings.themeMode';
 const _defaultFocusDurationMinutesKey = 'settings.defaultFocusDurationMinutes';
-const _notificationSilencingEnabledKey = 'settings.notificationSilencingEnabled';
+const _notificationSilencingEnabledKey =
+    'settings.notificationSilencingEnabled';
 const _hasSeenOnboardingKey = 'settings.hasSeenOnboarding';
 const _lastFocusModeKey = 'settings.lastFocusMode';
 const _communityDisplayNameKey = 'settings.communityDisplayName';

@@ -20,7 +20,10 @@ import '../repositories/session_history_repository.dart';
 /// which can happen at any point after the singleton graph is wired up.
 class SessionHistoryRecorder {
   SessionHistoryRecorder(this._sessionCubit, this._historyRepository) {
-    _sub = _sessionCubit.stream.map((s) => s.status).distinct().listen(_onStatusChanged);
+    _sub = _sessionCubit.stream
+        .map((s) => s.status)
+        .distinct()
+        .listen(_onStatusChanged);
   }
 
   final FocusSessionCubit _sessionCubit;

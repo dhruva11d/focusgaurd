@@ -21,5 +21,6 @@ import '../../../physical_state/domain/entities/physical_state.dart';
 /// faceUp without ever passing through pickupCandidate — this function
 /// must not require both to have been observed.
 bool isFocusViolation(PhysicalState state) {
-  return state == PhysicalState.pickupCandidate || state == PhysicalState.faceUp;
+  return state == PhysicalState.pickupCandidate ||
+      state == PhysicalState.faceUp;
 }

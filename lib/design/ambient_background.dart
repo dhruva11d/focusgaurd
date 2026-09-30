@@ -1,71 +1,45 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../app/theme/app_palette.dart';
 
-/// The dark, dimensional environment every screen sits on (spec Part 6) —
-/// a near-black/charcoal base with two soft, low-opacity radial glows
-/// (blue upper-left, violet lower-right) suggesting depth and ambient
-/// light rather than a flat fill.
-///
-/// Deliberately **not animated**. A continuously-drifting glow was the
-/// original design intent (spec: "extremely slow environmental
-/// movement"), but this app's widget-test suite relies on
-/// `pumpAndSettle()` pervasively — an always-repeating `AnimationController`
-/// behind every screen would make every one of those calls hang, the same
-/// "perpetual animation vs. `pumpAndSettle`" bug class already hit three
-/// times in this project's history (indeterminate spinners in Phases
-/// 4/9/10, and the progress-ring `TweenAnimationBuilder` in Phase 11 —
-/// see `active_focus_view.dart`'s doc comment). A static composition reads
-/// as atmospheric without that cost; true drift would need every screen's
-/// tests rewritten off `pumpAndSettle`, which is not a trade this redesign
-/// makes unilaterally.
+/// The environment every screen sits on: the single sky photograph
+/// `assets/images/main bg.png`, shown full-bleed in every theme and on
+/// every screen (including the focus session) so the app reads as one
+/// continuous place. There is no procedural glow or drift on top of it.
 class AmbientBackground extends StatelessWidget {
   const AmbientBackground({super.key, required this.child});
 
   final Widget child;
 
+  static const _photo = 'assets/images/main bg.png';
+
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    return DecoratedBox(
-      decoration: BoxDecoration(color: palette.background),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Positioned(
-            top: -140,
-            left: -120,
-            child: _Glow(color: palette.glowBlue, diameter: 420),
-          ),
-          Positioned(
-            bottom: -160,
-            right: -140,
-            child: _Glow(color: palette.glowViolet, diameter: 460),
-          ),
-          child,
-        ],
-      ),
-    );
-  }
-}
+    final isLight = Theme.of(context).brightness == Brightness.light;
 
-class _Glow extends StatelessWidget {
-  const _Glow({required this.color, required this.diameter});
-
-  final Color color;
-  final double diameter;
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: Container(
-        width: diameter,
-        height: diameter,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(
-            colors: [color.withValues(alpha: 0.16), color.withValues(alpha: 0)],
+    // `AppBarTheme.systemOverlayStyle` covers the status bar on screens
+    // with an AppBar, but two screens deliberately have none (Active
+    // Focus / Violation — see their doc comments), and neither controls
+    // the Android system *navigation* bar at all. This region is the
+    // single place that's guaranteed to wrap every screen, so it's the
+    // right place to pin both consistently rather than duplicating this
+    // per screen.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: (isLight ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light)
+          .copyWith(
+            statusBarColor: Colors.transparent,
+            systemNavigationBarColor: palette.background,
+            systemNavigationBarIconBrightness: isLight
+                ? Brightness.dark
+                : Brightness.light,
           ),
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: palette.background),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [Image.asset(_photo, fit: BoxFit.cover), child],
         ),
       ),
     );

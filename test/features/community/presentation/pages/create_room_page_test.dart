@@ -11,6 +11,8 @@ import 'package:untitled5/features/community/presentation/waiting_room_args.dart
 import '../../../settings/fake_settings_repository.dart';
 import '../../fake_identity_repository.dart';
 import '../../fake_room_repository.dart';
+import 'package:untitled5/design/primary_action_button.dart';
+import '../../../../duration_picker_finders.dart';
 
 void main() {
   late FakeIdentityRepository identityRepository;
@@ -55,17 +57,17 @@ void main() {
     await tester.pumpWidget(harness());
     await tester.pump();
 
-    var button = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Create Room'));
+    var button = tester.widget<PrimaryActionButton>(find.widgetWithText(PrimaryActionButton, 'Create Room'));
     expect(button.onPressed, isNull);
 
     await tester.enterText(find.byType(TextField).at(0), 'MCA Focus');
     await tester.pump();
-    button = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Create Room'));
+    button = tester.widget<PrimaryActionButton>(find.widgetWithText(PrimaryActionButton, 'Create Room'));
     expect(button.onPressed, isNull);
 
     await tester.enterText(find.byType(TextField).at(1), 'Dhruva');
     await tester.pump();
-    button = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Create Room'));
+    button = tester.widget<PrimaryActionButton>(find.widgetWithText(PrimaryActionButton, 'Create Room'));
     expect(button.onPressed, isNotNull);
   });
 
@@ -82,8 +84,7 @@ void main() {
     await tester.pumpWidget(harness());
     await tester.pump();
 
-    final chip = tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, '25 min'));
-    expect(chip.selected, isTrue);
+    expect(await isDurationChipSelected(tester, '25 min'), isTrue);
   });
 
   testWidgets('selecting Custom reveals a slider', (tester) async {
@@ -92,7 +93,7 @@ void main() {
 
     expect(find.byType(Slider), findsNothing);
 
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Custom'));
+    await tester.tap(find.text('Custom'));
     await tester.pump();
 
     expect(find.byType(Slider), findsOneWidget);
@@ -107,7 +108,7 @@ void main() {
     await tester.enterText(find.byType(TextField).at(0), 'MCA Focus');
     await tester.enterText(find.byType(TextField).at(1), 'Dhruva');
     await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, 'Create Room'));
+    await tester.tap(find.widgetWithText(PrimaryActionButton, 'Create Room'));
     await tester.pump();
     await tester.pump();
 
@@ -130,7 +131,7 @@ void main() {
     await tester.enterText(find.byType(TextField).at(0), 'MCA Focus');
     await tester.enterText(find.byType(TextField).at(1), 'Dhruva');
     await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, 'Create Room'));
+    await tester.tap(find.widgetWithText(PrimaryActionButton, 'Create Room'));
     await tester.pump();
     await tester.pump();
 
@@ -148,7 +149,7 @@ void main() {
     await tester.enterText(find.byType(TextField).at(0), 'MCA Focus');
     await tester.enterText(find.byType(TextField).at(1), 'Dhruva');
     await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, 'Create Room'));
+    await tester.tap(find.widgetWithText(PrimaryActionButton, 'Create Room'));
     await tester.pump();
     await tester.pump();
 

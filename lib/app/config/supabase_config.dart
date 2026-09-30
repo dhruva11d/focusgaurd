@@ -11,5 +11,6 @@
 /// authorizes access. The `service_role` key must never be added here.
 abstract final class SupabaseConfig {
   static const String supabaseUrl = 'https://ohgumujmqanbpgbhisxu.supabase.co';
-  static const String supabaseKey = 'sb_publishable_9oJQk0diZXkotH79w025Ag_l-c5v6xK';
+  static const String supabaseKey =
+      'sb_publishable_9oJQk0diZXkotH79w025Ag_l-c5v6xK';
 }

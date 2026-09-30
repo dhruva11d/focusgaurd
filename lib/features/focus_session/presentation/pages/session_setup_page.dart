@@ -7,11 +7,14 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/di/injector.dart';
 import '../../../../app/router/app_routes.dart';
+import '../../../../app/theme/app_spacing.dart';
+import '../../../../design/ambient_background.dart';
+import '../../../../design/duration_picker.dart';
+import '../../../../design/primary_action_button.dart';
+import '../../../../design/section_label.dart';
 import '../../../settings/domain/repositories/settings_repository.dart';
 import '../cubit/focus_session_cubit.dart';
 
-const List<int> _presetMinutes = [15, 25, 45, 60];
-const int _customSentinelMinutes = -1;
 const int _fallbackDefaultMinutes = 25;
 
 /// Duration selection (spec §16 "Session Setup"). Purely local widget
@@ -43,7 +46,6 @@ class SessionSetupPage extends StatefulWidget {
 
 class _SessionSetupPageState extends State<SessionSetupPage> {
   int _selectedMinutes = _fallbackDefaultMinutes;
-  bool _customSelected = false;
 
   Duration get _duration => Duration(minutes: _selectedMinutes);
 
@@ -56,75 +58,45 @@ class _SessionSetupPageState extends State<SessionSetupPage> {
   Future<void> _loadPersistedDefault() async {
     final persisted = await widget.settingsRepository.getDefaultFocusDuration();
     if (persisted == null || !mounted) return;
-    setState(() {
-      _selectedMinutes = persisted.inMinutes;
-      _customSelected = !_presetMinutes.contains(_selectedMinutes);
-    });
+    setState(() => _selectedMinutes = persisted.inMinutes);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('New Focus Session')),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Focus duration', style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final minutes in _presetMinutes)
-                    ChoiceChip(
-                      label: Text('$minutes min'),
-                      selected: !_customSelected && _selectedMinutes == minutes,
-                      onSelected: (_) => setState(() {
-                        _customSelected = false;
-                        _selectedMinutes = minutes;
-                      }),
-                    ),
-                  ChoiceChip(
-                    label: const Text('Custom'),
-                    selected: _customSelected,
-                    onSelected: (_) => setState(() {
-                      _customSelected = true;
-                      if (_presetMinutes.contains(_selectedMinutes)) {
-                        _selectedMinutes = _customSentinelMinutes;
-                      }
-                    }),
-                  ),
-                ],
-              ),
-              if (_customSelected) ...[
-                const SizedBox(height: 20),
-                Text(
-                  '${_selectedMinutes <= 0 ? 30 : _selectedMinutes} min',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.headlineSmall,
+    return AmbientBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(title: const Text('New Focus Session')),
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.xl),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SectionLabel('Focus duration'),
+                const SizedBox(height: AppSpacing.sm),
+                DurationPicker(
+                  initialMinutes: _selectedMinutes,
+                  onChanged: (minutes) =>
+                      setState(() => _selectedMinutes = minutes),
                 ),
-                Slider(
-                  min: 1,
-                  max: 180,
-                  divisions: 179,
-                  value: (_selectedMinutes <= 0 ? 30 : _selectedMinutes).toDouble(),
-                  onChanged: (value) => setState(() => _selectedMinutes = value.round()),
+                const Spacer(),
+                PrimaryActionButton(
+                  label: 'Start Focus Session',
+                  onPressed: () {
+                    HapticFeedback.lightImpact();
+                    final duration = _duration;
+                    unawaited(
+                      widget.settingsRepository.setDefaultFocusDuration(
+                        duration,
+                      ),
+                    );
+                    context.read<FocusSessionCubit>().startSession(duration);
+                    context.goNamed(AppRoutes.sessionName);
+                  },
                 ),
               ],
-              const Spacer(),
-              FilledButton(
-                onPressed: () {
-                  HapticFeedback.lightImpact();
-                  final duration = _duration;
-                  unawaited(widget.settingsRepository.setDefaultFocusDuration(duration));
-                  context.read<FocusSessionCubit>().startSession(duration);
-                  context.goNamed(AppRoutes.sessionName);
-                },
-                child: const Text('Start Focus Session'),
-              ),
-            ],
+            ),
           ),
         ),
       ),

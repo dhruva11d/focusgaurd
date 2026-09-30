@@ -71,10 +71,14 @@ class PhoneVisualization extends StatelessWidget {
       // A one-shot 0→1 entrance driven purely by `state` changing (via the
       // key below), not a loop — see this class's doc comment.
       key: ValueKey(state),
-      tween: Tween(begin: state == PhoneVisualState.violation ? 0.85 : 1, end: 1),
+      tween: Tween(
+        begin: state == PhoneVisualState.violation ? 0.85 : 1,
+        end: 1,
+      ),
       duration: AppMotion.expressive,
       curve: AppMotion.expressiveCurve,
-      builder: (context, scale, child) => Transform.scale(scale: scale, child: child),
+      builder: (context, scale, child) =>
+          Transform.scale(scale: scale, child: child),
       child: AnimatedContainer(
         duration: AppMotion.expressive,
         curve: AppMotion.expressiveCurve,
@@ -82,16 +86,28 @@ class PhoneVisualization extends StatelessWidget {
         height: height,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(28),
-          color: Color.alphaBlend(color.withValues(alpha: 0.08), palette.surface),
+          color: Color.alphaBlend(
+            color.withValues(alpha: 0.08),
+            palette.surface,
+          ),
           border: Border.all(color: color.withValues(alpha: 0.55), width: 1.4),
           boxShadow: [
-            BoxShadow(color: color.withValues(alpha: 0.22), blurRadius: 36, spreadRadius: -6),
+            BoxShadow(
+              color: color.withValues(alpha: 0.22),
+              blurRadius: 36,
+              spreadRadius: -6,
+            ),
           ],
         ),
         child: Center(
           child: AnimatedSwitcher(
             duration: AppMotion.medium,
-            child: Icon(_stateIcon(), key: ValueKey(state), color: color, size: 34),
+            child: Icon(
+              _stateIcon(),
+              key: ValueKey(state),
+              color: color,
+              size: 34,
+            ),
           ),
         ),
       ),

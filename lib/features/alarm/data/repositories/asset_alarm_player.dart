@@ -50,7 +50,10 @@ class AssetAlarmPlayer implements AlarmPlayer {
 
     unawaited(_startAssetPlayback(player));
     _pulse();
-    _vibrationTicker = Timer.periodic(AlarmConfig.pulseInterval, (_) => _pulse());
+    _vibrationTicker = Timer.periodic(
+      AlarmConfig.pulseInterval,
+      (_) => _pulse(),
+    );
   }
 
   Future<void> _startAssetPlayback(AudioPlayer player) async {

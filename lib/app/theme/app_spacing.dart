@@ -17,5 +17,11 @@ abstract final class AppRadii {
   static const double sm = 12;
   static const double md = 16;
   static const double lg = 22;
+
+  /// The one primary "hero card" per screen (the focus timer, the
+  /// shared session surface) gets a visibly larger radius than every
+  /// other glass surface — it's the one object meant to read as a
+  /// distinct, singular thing.
+  static const double xl = 32;
   static const double pill = 999;
 }

@@ -18,7 +18,10 @@ class SupabaseCommunitySessionRepository implements CommunitySessionRepository {
   final SupabaseClientProvider _clientProvider;
 
   @override
-  Future<Result<CommunitySession>> startSession({required String roomId, required int durationSeconds}) async {
+  Future<Result<CommunitySession>> startSession({
+    required String roomId,
+    required int durationSeconds,
+  }) async {
     try {
       final client = await _clientProvider.client();
       final now = DateTime.now().toUtc();
@@ -29,14 +32,20 @@ class SupabaseCommunitySessionRepository implements CommunitySessionRepository {
             'duration_seconds': durationSeconds,
             'status': 'active',
             'start_time': now.toIso8601String(),
-            'end_time': now.add(Duration(seconds: durationSeconds)).toIso8601String(),
+            'end_time': now
+                .add(Duration(seconds: durationSeconds))
+                .toIso8601String(),
           })
           .select()
           .single();
 
       return Result.success(_sessionFromRow(row));
     } on PostgrestException catch (e) {
-      return _fail(UnexpectedFailure('Could not start the session: ${e.message} (code: ${e.code})'));
+      return _fail(
+        UnexpectedFailure(
+          'Could not start the session: ${e.message} (code: ${e.code})',
+        ),
+      );
     } catch (e) {
       return _fail(NetworkFailure('Could not reach the server: $e'));
     }
@@ -57,14 +66,21 @@ class SupabaseCommunitySessionRepository implements CommunitySessionRepository {
 
       return Result.success(row == null ? null : _sessionFromRow(row));
     } on PostgrestException catch (e) {
-      return _fail(UnexpectedFailure('Could not check for an active session: ${e.message} (code: ${e.code})'));
+      return _fail(
+        UnexpectedFailure(
+          'Could not check for an active session: ${e.message} (code: ${e.code})',
+        ),
+      );
     } catch (e) {
       return _fail(NetworkFailure('Could not reach the server: $e'));
     }
   }
 
   @override
-  Future<Result<void>> joinSession({required String communitySessionId, required String userId}) async {
+  Future<Result<void>> joinSession({
+    required String communitySessionId,
+    required String userId,
+  }) async {
     try {
       final client = await _clientProvider.client();
       await client.from('participant_sessions').insert({
@@ -75,7 +91,11 @@ class SupabaseCommunitySessionRepository implements CommunitySessionRepository {
     } on PostgrestException catch (e) {
       // Already recorded as present for this session — harmless no-op.
       if (e.code == _uniqueViolation) return const Result.success(null);
-      return _fail(UnexpectedFailure('Could not join the session: ${e.message} (code: ${e.code})'));
+      return _fail(
+        UnexpectedFailure(
+          'Could not join the session: ${e.message} (code: ${e.code})',
+        ),
+      );
     } catch (e) {
       return _fail(NetworkFailure('Could not reach the server: $e'));
     }
@@ -87,11 +107,18 @@ class SupabaseCommunitySessionRepository implements CommunitySessionRepository {
       final client = await _clientProvider.client();
       await client
           .from('community_sessions')
-          .update({'status': 'completed', 'end_time': DateTime.now().toUtc().toIso8601String()})
+          .update({
+            'status': 'completed',
+            'end_time': DateTime.now().toUtc().toIso8601String(),
+          })
           .eq('id', communitySessionId);
       return const Result.success(null);
     } on PostgrestException catch (e) {
-      return _fail(UnexpectedFailure('Could not end the session: ${e.message} (code: ${e.code})'));
+      return _fail(
+        UnexpectedFailure(
+          'Could not end the session: ${e.message} (code: ${e.code})',
+        ),
+      );
     } catch (e) {
       return _fail(NetworkFailure('Could not reach the server: $e'));
     }
@@ -110,8 +137,10 @@ class SupabaseCommunitySessionRepository implements CommunitySessionRepository {
       final client = await _clientProvider.client();
       final payload = <String, dynamic>{'state': state.toDbValue()};
       if (violationCount != null) payload['violation_count'] = violationCount;
-      if (securedAt != null) payload['secured_at'] = securedAt.toIso8601String();
-      if (completedAt != null) payload['completed_at'] = completedAt.toIso8601String();
+      if (securedAt != null)
+        payload['secured_at'] = securedAt.toIso8601String();
+      if (completedAt != null)
+        payload['completed_at'] = completedAt.toIso8601String();
 
       await client
           .from('participant_sessions')
@@ -120,14 +149,20 @@ class SupabaseCommunitySessionRepository implements CommunitySessionRepository {
           .eq('user_id', userId);
       return const Result.success(null);
     } on PostgrestException catch (e) {
-      return _fail(UnexpectedFailure('Could not update participant state: ${e.message} (code: ${e.code})'));
+      return _fail(
+        UnexpectedFailure(
+          'Could not update participant state: ${e.message} (code: ${e.code})',
+        ),
+      );
     } catch (e) {
       return _fail(NetworkFailure('Could not reach the server: $e'));
     }
   }
 
   @override
-  Future<Result<List<ParticipantStatus>>> getParticipantStates(String communitySessionId) async {
+  Future<Result<List<ParticipantStatus>>> getParticipantStates(
+    String communitySessionId,
+  ) async {
     try {
       final client = await _clientProvider.client();
       final rows = await client
@@ -138,7 +173,11 @@ class SupabaseCommunitySessionRepository implements CommunitySessionRepository {
 
       return Result.success(rows.map(_participantStatusFromRow).toList());
     } on PostgrestException catch (e) {
-      return _fail(UnexpectedFailure('Could not load participant statuses: ${e.message} (code: ${e.code})'));
+      return _fail(
+        UnexpectedFailure(
+          'Could not load participant statuses: ${e.message} (code: ${e.code})',
+        ),
+      );
     } catch (e) {
       return _fail(NetworkFailure('Could not reach the server: $e'));
     }
@@ -150,12 +189,18 @@ class SupabaseCommunitySessionRepository implements CommunitySessionRepository {
       final client = await _clientProvider.client();
       final rows = await client
           .from('participant_sessions')
-          .select('state, violation_count, joined_at, completed_at, community_sessions(duration_seconds, rooms(name))')
+          .select(
+            'state, violation_count, joined_at, completed_at, community_sessions(duration_seconds, rooms(name))',
+          )
           .order('joined_at', ascending: false);
 
       return Result.success(rows.map(_historyEntryFromRow).toList());
     } on PostgrestException catch (e) {
-      return _fail(UnexpectedFailure('Could not load your history: ${e.message} (code: ${e.code})'));
+      return _fail(
+        UnexpectedFailure(
+          'Could not load your history: ${e.message} (code: ${e.code})',
+        ),
+      );
     } catch (e) {
       return _fail(NetworkFailure('Could not reach the server: $e'));
     }
@@ -167,7 +212,9 @@ class SupabaseCommunitySessionRepository implements CommunitySessionRepository {
     return CommunityHistoryEntry(
       roomName: (room?['name'] as String?) ?? 'Unknown room',
       joinedAt: DateTime.parse(row['joined_at'] as String),
-      completedAt: row['completed_at'] == null ? null : DateTime.parse(row['completed_at'] as String),
+      completedAt: row['completed_at'] == null
+          ? null
+          : DateTime.parse(row['completed_at'] as String),
       durationSeconds: (session?['duration_seconds'] as int?) ?? 0,
       state: participantSessionStateFromDbValue(row['state'] as String),
       violationCount: row['violation_count'] as int,
@@ -184,14 +231,19 @@ class SupabaseCommunitySessionRepository implements CommunitySessionRepository {
     );
   }
 
-  CommunitySession _sessionFromRow(Map<String, dynamic> row) => CommunitySession(
-    id: row['id'] as String,
-    roomId: row['room_id'] as String,
-    durationSeconds: row['duration_seconds'] as int,
-    status: CommunitySessionStatus.values.byName(row['status'] as String),
-    startTime: row['start_time'] == null ? null : DateTime.parse(row['start_time'] as String),
-    endTime: row['end_time'] == null ? null : DateTime.parse(row['end_time'] as String),
-  );
+  CommunitySession _sessionFromRow(Map<String, dynamic> row) =>
+      CommunitySession(
+        id: row['id'] as String,
+        roomId: row['room_id'] as String,
+        durationSeconds: row['duration_seconds'] as int,
+        status: CommunitySessionStatus.values.byName(row['status'] as String),
+        startTime: row['start_time'] == null
+            ? null
+            : DateTime.parse(row['start_time'] as String),
+        endTime: row['end_time'] == null
+            ? null
+            : DateTime.parse(row['end_time'] as String),
+      );
 
   /// See `SupabaseIdentityRepository._fail`'s doc comment — same reasoning.
   Result<T> _fail<T>(AppFailure failure) {

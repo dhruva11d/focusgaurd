@@ -20,9 +20,11 @@ const _channel = MethodChannel('focusguard/notification_policy');
 /// purely so this class is unit testable without a device — same
 /// technique used throughout this project's other platform-backed
 /// repositories.
-class NativeNotificationPolicyRepository implements NotificationPolicyRepository {
-  NativeNotificationPolicyRepository({Future<dynamic> Function(String method)? invokeChannelMethod})
-    : _invoke = invokeChannelMethod ?? _channel.invokeMethod;
+class NativeNotificationPolicyRepository
+    implements NotificationPolicyRepository {
+  NativeNotificationPolicyRepository({
+    Future<dynamic> Function(String method)? invokeChannelMethod,
+  }) : _invoke = invokeChannelMethod ?? _channel.invokeMethod;
 
   final Future<dynamic> Function(String method) _invoke;
 
@@ -30,7 +32,9 @@ class NativeNotificationPolicyRepository implements NotificationPolicyRepository
   Future<InterruptionFilterCapability> checkCapability() async {
     try {
       final granted = await _invoke('hasAccess') as bool? ?? false;
-      return granted ? InterruptionFilterCapability.available : InterruptionFilterCapability.permissionRequired;
+      return granted
+          ? InterruptionFilterCapability.available
+          : InterruptionFilterCapability.permissionRequired;
     } catch (_) {
       return InterruptionFilterCapability.unavailable;
     }
@@ -60,7 +64,9 @@ class NativeNotificationPolicyRepository implements NotificationPolicyRepository
       );
     } catch (_) {
       return const Result.failure(
-        CapabilityUnavailableFailure('Notification policy control is not available on this platform.'),
+        CapabilityUnavailableFailure(
+          'Notification policy control is not available on this platform.',
+        ),
       );
     }
   }

@@ -5,6 +5,16 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/di/injector.dart';
 import '../../../../app/router/app_routes.dart';
+import '../../../../app/theme/app_gradients.dart';
+import '../../../../app/theme/app_palette.dart';
+import '../../../../app/theme/app_spacing.dart';
+import '../../../../app/theme/app_typography.dart';
+import '../../../../design/ambient_background.dart';
+import '../../../../design/colored_glass_card.dart';
+import '../../../../design/fade_slide_in.dart';
+import '../../../../design/hairline.dart';
+import '../../../../design/primary_action_button.dart';
+import '../../../../design/section_label.dart';
 import '../../../focus_session/domain/entities/focus_session_status.dart';
 import '../../../focus_session/presentation/cubit/focus_session_cubit.dart';
 import '../../../session_history/presentation/cubit/session_history_cubit.dart';
@@ -20,45 +30,81 @@ import '../../../session_history/presentation/widgets/session_record_tile.dart';
 /// naturally reloads). The "Start Focus Session" action reflects
 /// [FocusSessionCubit]'s current status, becoming "Resume Session" rather
 /// than offering to start a second session on top of one already running.
+///
+/// Cardless (spec Part 4/15), matching `FocusSessionPage`'s "Liquid
+/// Glass" direction: [AmbientBackground] behind everything, hierarchy
+/// from typography/spacing/[Hairline] rather than boxed cards, and
+/// [PrimaryActionButton] for the one tactile action on screen.
 class HomePage extends StatelessWidget {
-  const HomePage({super.key});
+  const HomePage({super.key, this.onViewAllHistory});
+
+  /// Switches [MainShell] to its History tab instead of navigating to a
+  /// second, separate route for the same screen — without this, "View
+  /// all" and the shell's own History tab would be two different paths
+  /// to the same content, and the pushed one would leave History
+  /// reachable by system back-button from a place the tab-bar didn't
+  /// expect. `null` (this screen used standalone, outside the shell —
+  /// still valid, every constructor default still resolves) falls back
+  /// to pushing the real route instead.
+  final VoidCallback? onViewAllHistory;
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider<SessionHistoryCubit>(
-      create: (_) => sl<SessionHistoryCubit>(),
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('FocusGuard'),
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.settings_outlined),
-              tooltip: 'Settings',
-              onPressed: () => context.goNamed(AppRoutes.settingsName),
-            ),
-          ],
-        ),
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const _TodayFocusCard(),
-                const SizedBox(height: 20),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text('Recent sessions', style: Theme.of(context).textTheme.titleMedium),
-                    TextButton(
-                      onPressed: () => context.goNamed(AppRoutes.historyName),
-                      child: const Text('View all'),
+    return AmbientBackground(
+      child: BlocProvider<SessionHistoryCubit>(
+        create: (_) => sl<SessionHistoryCubit>(),
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          appBar: AppBar(title: const Text('FocusGuard')),
+          body: SafeArea(
+            // Bottom padding clears MainShell's floating pill nav — this
+            // screen has no idea the shell exists (still a perfectly
+            // valid standalone route on its own), so it can't size around
+            // a sibling; a fixed clearance is the simplest thing that
+            // works for both contexts.
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.xl,
+                AppSpacing.xl,
+                AppSpacing.xl,
+                88,
+              ),
+              // Doc §25.3–5 ("Personal Home"): the primary focus action
+              // should visually dominate and be reached "almost
+              // immediately" — greeting/context, then the action, then
+              // recent activity as supporting content below it. Recent
+              // sessions used to sit above the button, at the bottom of
+              // the screen; that buries the one thing this screen exists
+              // to offer under a list.
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FadeSlideIn(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const _TodayFocusStat(),
+                        const SizedBox(height: AppSpacing.xl),
+                        const _StartOrResumeButton(),
+                      ],
                     ),
-                  ],
-                ),
-                const Expanded(child: _RecentSessionsList()),
-                const _StartOrResumeButton(),
-              ],
+                  ),
+                  const SizedBox(height: AppSpacing.xxl),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const SectionLabel('Recent sessions'),
+                      TextButton(
+                        onPressed:
+                            onViewAllHistory ??
+                            () => context.pushNamed(AppRoutes.historyName),
+                        child: const Text('View all'),
+                      ),
+                    ],
+                  ),
+                  const Expanded(child: _RecentSessionsList()),
+                ],
+              ),
             ),
           ),
         ),
@@ -78,53 +124,65 @@ class _StartOrResumeButton extends StatelessWidget {
         status != FocusSessionStatus.completed &&
         status != FocusSessionStatus.cancelled;
 
-    return FilledButton.icon(
+    return PrimaryActionButton(
+      label: running ? 'Resume Session' : 'Start Focus Session',
+      icon: running ? Icons.arrow_forward : Icons.play_arrow_rounded,
       onPressed: () {
         HapticFeedback.lightImpact();
-        context.goNamed(running ? AppRoutes.sessionName : AppRoutes.sessionSetupName);
+        if (running) {
+          // Rejoining a session already in progress — `go`, not `push`:
+          // system back should exit the app from here, the same
+          // deliberate "no accidental exit from active monitoring"
+          // choice `SessionSetupPage`'s own `go(sessionName)` makes once
+          // a session actually starts.
+          context.goNamed(AppRoutes.sessionName);
+        } else {
+          // A genuine sub-flow the user can cancel out of — `push` so
+          // system back returns to Home instead of exiting the app.
+          context.pushNamed(AppRoutes.sessionSetupName);
+        }
       },
-      icon: Icon(running ? Icons.arrow_forward : Icons.play_arrow_rounded),
-      label: Text(running ? 'Resume Session' : 'Start Focus Session'),
     );
   }
 }
 
-class _TodayFocusCard extends StatelessWidget {
-  const _TodayFocusCard();
+class _TodayFocusStat extends StatelessWidget {
+  const _TodayFocusStat();
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final todayFocused = context.watch<SessionHistoryCubit>().state.todayFocusedDuration;
+    final todayFocused = context
+        .watch<SessionHistoryCubit>()
+        .state
+        .todayFocusedDuration;
 
-    return Card(
-      color: scheme.primaryContainer,
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Row(
-          children: [
-            Icon(Icons.timer_outlined, color: scheme.onPrimaryContainer, size: 32),
-            const SizedBox(width: 16),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Today',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(color: scheme.onPrimaryContainer),
-                ),
-                Text(
-                  '${formatMinutes(todayFocused)} focused',
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    color: scheme.onPrimaryContainer,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+    // The one vivid "colored glass card" (doc §6) on this screen — the
+    // day's headline number, given the same glowing-metric treatment as
+    // the reference cards, rather than plain text on the open background.
+    return ColoredGlassCard(
+      gradientColors: AppGradients.accent,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Today',
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: Colors.white),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            formatMinutes(todayFocused),
+            style: AppTypography.heroStat(Colors.white),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            'focused',
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: Colors.white70),
+          ),
+        ],
       ),
     );
   }
@@ -139,24 +197,27 @@ class _RecentSessionsList extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.watch<SessionHistoryCubit>().state;
     if (state.status == SessionHistoryStatus.loading) {
-      return const Center(child: CircularProgressIndicator());
+      return const SizedBox.shrink();
     }
     if (state.records.isEmpty) {
       return Center(
         child: Text(
           'No sessions yet',
-          style: Theme.of(
-            context,
-          ).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.outline),
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: context.palette.onSurfaceMuted,
+          ),
         ),
       );
     }
 
     final mostRecentFirst = state.records.reversed.take(_maxShown).toList();
-    return ListView.separated(
-      itemCount: mostRecentFirst.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 8),
-      itemBuilder: (context, index) => SessionRecordTile(record: mostRecentFirst[index]),
+    return ListView(
+      children: [
+        for (final record in mostRecentFirst) ...[
+          SessionRecordTile(record: record),
+          const Hairline(),
+        ],
+      ],
     );
   }
 }

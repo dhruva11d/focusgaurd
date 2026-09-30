@@ -30,5 +30,12 @@ class CommunitySession extends Equatable {
   Duration get duration => Duration(seconds: durationSeconds);
 
   @override
-  List<Object?> get props => [id, roomId, durationSeconds, status, startTime, endTime];
+  List<Object?> get props => [
+    id,
+    roomId,
+    durationSeconds,
+    status,
+    startTime,
+    endTime,
+  ];
 }
