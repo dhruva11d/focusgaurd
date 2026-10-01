@@ -53,8 +53,10 @@ void main() {
     );
     await pumpSettled(tester);
 
-    // The tab label plus the Settings page's own title.
-    expect(find.text('Settings'), findsNWidgets(2));
+    // The nav tab is icon-only now (no visible label — see
+    // `FloatingPillNav`'s doc comment), so only the Settings page's own
+    // title shows this text.
+    expect(find.text('Settings'), findsOneWidget);
     expect(find.text('Appearance'), findsOneWidget);
 
     await tester.tap(find.text('Dark'));
@@ -99,8 +101,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
 
-    // Only the selected tab (Focus) shows a visible label; the others are
-    // icon-only but must still be announced.
+    // No tab shows a visible label (icon-only — see `FloatingPillNav`'s
+    // doc comment); every tab must still be announced via semantics.
     for (final label in ['Focus', 'History', 'Settings']) {
       final node = tester.getSemantics(
         find.descendant(

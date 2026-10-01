@@ -73,6 +73,7 @@ flutter:
   assets:
     - assets/audio/alarm.mp3
     - assets/images/main bg.png
+    - assets/images/bubble round777.png
 
   # To add assets to your application, add an assets section, like this:
   # assets:
