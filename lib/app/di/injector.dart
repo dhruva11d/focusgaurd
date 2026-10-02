@@ -31,7 +31,6 @@ import '../../features/session_history/presentation/cubit/session_history_cubit.
 import '../../features/settings/data/repositories/shared_preferences_settings_repository.dart';
 import '../../features/settings/domain/repositories/settings_repository.dart';
 import '../config/environment.dart';
-import '../theme/theme_cubit.dart';
 
 /// Application-wide service locator.
 ///
@@ -75,7 +74,6 @@ void configureDependencies(Environment environment) {
   sl.registerLazySingleton<SettingsRepository>(
     SharedPreferencesSettingsRepository.new,
   );
-  sl.registerFactory<ThemeCubit>(() => ThemeCubit(sl<SettingsRepository>()));
 
   sl.registerLazySingleton<MotionSensorRepository>(
     SensorsPlusMotionSensorRepository.new,

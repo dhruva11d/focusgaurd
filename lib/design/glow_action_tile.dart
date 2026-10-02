@@ -15,14 +15,20 @@ import 'colored_glass_card.dart';
 class GlowActionTile extends StatefulWidget {
   const GlowActionTile({
     super.key,
-    required this.icon,
+    this.icon,
+    this.leading,
     required this.title,
     required this.subtitle,
     required this.gradientColors,
     required this.onTap,
-  });
+  }) : assert(icon != null || leading != null, 'Provide icon or leading');
 
-  final IconData icon;
+  final IconData? icon;
+
+  /// Overrides [icon] for the one tile ("Community") whose best glyph
+  /// isn't in Material Icons — a builder, not a prebuilt widget, so it
+  /// still gets tinted the same fixed white every [icon] tile uses.
+  final Widget Function(Color color)? leading;
   final String title;
   final String subtitle;
   final List<Color> gradientColors;
@@ -50,7 +56,8 @@ class _GlowActionTileState extends State<GlowActionTile> {
           gradientColors: widget.gradientColors,
           child: Row(
             children: [
-              Icon(widget.icon, color: Colors.white, size: 28),
+              widget.leading?.call(Colors.white) ??
+                  Icon(widget.icon, color: Colors.white, size: 28),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(

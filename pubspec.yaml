@@ -72,8 +72,14 @@ flutter:
 
   assets:
     - assets/audio/alarm.mp3
-    - assets/images/main bg.png
     - assets/images/bubble round777.png
+    - assets/images/flip down.png
+    - assets/images/pickup.png
+    - assets/images/empty calender.png
+    - assets/images/flipped phone.png
+    - assets/images/two empty chairs.png
+    - assets/images/vibrate.png
+    - assets/Icon/vuesax/outline/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

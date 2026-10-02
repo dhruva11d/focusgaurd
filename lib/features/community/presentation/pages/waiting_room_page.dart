@@ -204,10 +204,20 @@ class _WaitingRoomPageState extends State<WaitingRoomPage> {
                           padding: const EdgeInsets.symmetric(
                             vertical: AppSpacing.sm,
                           ),
-                          child: Text(
-                            'No one here yet.',
-                            style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(color: palette.onSurfaceMuted),
+                          child: Column(
+                            children: [
+                              Image.asset(
+                                'assets/images/two empty chairs.png',
+                                height: 160,
+                                fit: BoxFit.contain,
+                              ),
+                              const SizedBox(height: AppSpacing.sm),
+                              Text(
+                                'No one here yet.',
+                                style: Theme.of(context).textTheme.bodyMedium
+                                    ?.copyWith(color: palette.onSurfaceMuted),
+                              ),
+                            ],
                           ),
                         )
                       else

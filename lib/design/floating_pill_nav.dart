@@ -39,14 +39,14 @@ class FloatingPillNav extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onSelected;
 
-  static const _barInnerHeight = 60.0;
+  static const _barInnerHeight = 76.0;
   static const _barPadding = AppSpacing.xs;
 
   /// Smaller than the bar's own inner height, so an even margin of plain
   /// bar glass remains visible above and below it — and the lens's own
   /// bottom contact-shadow (see `_Puck`) has room to actually show within
   /// that margin instead of being clipped by the bar's own edge.
-  static const _puckSize = 49.2;
+  static const _puckSize = 70.0;
 
   static const _barRadius = BorderRadius.all(Radius.circular(AppRadii.pill));
 
@@ -140,7 +140,11 @@ class FloatingPillNav extends StatelessWidget {
 class FloatingPillNavItem {
   const FloatingPillNavItem({required this.icon, required this.label});
 
-  final IconData icon;
+  /// A builder rather than a raw [IconData] so a tab can use either a
+  /// Material glyph or a [VuesaxIcons] asset (via [ImageIcon]) — both
+  /// render through the exact same size/color contract `_NavItem` already
+  /// animates, so neither looks or behaves different from the other.
+  final Widget Function(double size, Color color) icon;
   final String label;
 }
 
@@ -295,6 +299,7 @@ class _NavItemState extends State<_NavItem> {
     // semantics; `excludeSemantics` stops a visible label (there is none
     // now) from being announced a second time.
     return Semantics(
+      key: ValueKey('navTab_${widget.item.label}'),
       button: true,
       selected: widget.selected,
       label: widget.item.label,
@@ -325,7 +330,7 @@ class _NavItemState extends State<_NavItem> {
                 duration: AppMotion.medium,
                 curve: AppMotion.mediumCurve,
                 builder: (context, animatedColor, _) =>
-                    Icon(widget.item.icon, size: 20, color: animatedColor),
+                    widget.item.icon(26, animatedColor ?? color),
               ),
             ),
           ),

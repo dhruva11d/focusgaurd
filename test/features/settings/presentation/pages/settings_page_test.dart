@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:untitled5/app/router/app_routes.dart';
 import 'package:untitled5/app/theme/app_theme.dart';
-import 'package:untitled5/app/theme/theme_cubit.dart';
 import 'package:untitled5/features/notification_policy/domain/entities/interruption_filter_capability.dart';
 import 'package:untitled5/features/settings/presentation/pages/settings_page.dart';
 
@@ -22,14 +20,11 @@ void main() {
   });
 
   Widget harness() {
-    return BlocProvider<ThemeCubit>(
-      create: (_) => ThemeCubit(settingsRepository),
-      child: MaterialApp(
-        theme: AppTheme.dark(),
-        home: SettingsPage(
-          settingsRepository: settingsRepository,
-          notificationPolicyRepository: policyRepository,
-        ),
+    return MaterialApp(
+      theme: AppTheme.light(),
+      home: SettingsPage(
+        settingsRepository: settingsRepository,
+        notificationPolicyRepository: policyRepository,
       ),
     );
   }
@@ -51,10 +46,7 @@ void main() {
         GoRoute(
           path: AppRoutes.settings,
           name: AppRoutes.settingsName,
-          builder: (_, _) => BlocProvider<ThemeCubit>(
-            create: (_) => ThemeCubit(settingsRepository),
-            child: SettingsPage(settingsRepository: settingsRepository, notificationPolicyRepository: policyRepository),
-          ),
+          builder: (_, _) => SettingsPage(settingsRepository: settingsRepository, notificationPolicyRepository: policyRepository),
         ),
         GoRoute(
           path: AppRoutes.modeSelection,
@@ -63,7 +55,7 @@ void main() {
         ),
       ],
     );
-    await tester.pumpWidget(MaterialApp.router(theme: AppTheme.dark(), routerConfig: router));
+    await tester.pumpWidget(MaterialApp.router(theme: AppTheme.light(), routerConfig: router));
     await tester.pump();
 
     await tester.scrollUntilVisible(find.text('Switch focus mode'), 300, scrollable: find.byType(Scrollable));

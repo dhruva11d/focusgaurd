@@ -4,11 +4,14 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/di/injector.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_gradients.dart';
+import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
+import '../../../../app/theme/app_typography.dart';
 import '../../../../design/ambient_background.dart';
 import '../../../../design/fade_slide_in.dart';
 import '../../../../design/glow_action_tile.dart';
 import '../../../../design/section_label.dart';
+import '../../../../design/vuesax_icons.dart';
 import '../../../settings/domain/repositories/settings_repository.dart';
 import '../../domain/entities/focus_mode.dart';
 
@@ -42,7 +45,12 @@ class ModeSelectionPage extends StatelessWidget {
     return AmbientBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: AppBar(title: const Text('FocusGuard')),
+        appBar: AppBar(
+          title: Text(
+            'FocusGuard',
+            style: AppTypography.appName(context.palette.onSurface),
+          ),
+        ),
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.xl),
@@ -64,7 +72,11 @@ class ModeSelectionPage extends StatelessWidget {
                       ),
                       const SizedBox(height: AppSpacing.md),
                       GlowActionTile(
-                        icon: Icons.groups_outlined,
+                        leading: (color) => ImageIcon(
+                          const AssetImage(VuesaxIcons.people),
+                          size: 28,
+                          color: color,
+                        ),
                         title: 'Community',
                         subtitle:
                             'Focus together with a class, group, or team.',

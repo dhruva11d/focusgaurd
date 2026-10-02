@@ -184,7 +184,11 @@ class _AddPillState extends State<AddPill> {
               ],
             ),
             alignment: Alignment.center,
-            child: const Icon(Icons.add, size: 26, color: Color(0xFF202434)),
+            child: const Icon(
+              Icons.add_rounded,
+              size: 26,
+              color: Color(0xFF202434),
+            ),
           ),
         ),
       ),

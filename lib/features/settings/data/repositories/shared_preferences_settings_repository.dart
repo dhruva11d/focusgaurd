@@ -1,10 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../mode_selection/domain/entities/focus_mode.dart';
 import '../../domain/repositories/settings_repository.dart';
 
-const _themeModeKey = 'settings.themeMode';
 const _defaultFocusDurationMinutesKey = 'settings.defaultFocusDurationMinutes';
 const _notificationSilencingEnabledKey =
     'settings.notificationSilencingEnabled';
@@ -18,23 +16,6 @@ const _communityDisplayNameKey = 'settings.communityDisplayName';
 /// package's own `SharedPreferences.setMockInitialValues()` is the
 /// intended one.
 class SharedPreferencesSettingsRepository implements SettingsRepository {
-  @override
-  Future<ThemeMode?> getThemeMode() async {
-    final prefs = await SharedPreferences.getInstance();
-    final stored = prefs.getString(_themeModeKey);
-    if (stored == null) return null;
-    for (final mode in ThemeMode.values) {
-      if (mode.name == stored) return mode;
-    }
-    return null; // unrecognized value (e.g. from a future app version) — ignore rather than throw
-  }
-
-  @override
-  Future<void> setThemeMode(ThemeMode mode) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_themeModeKey, mode.name);
-  }
-
   @override
   Future<Duration?> getDefaultFocusDuration() async {
     final prefs = await SharedPreferences.getInstance();

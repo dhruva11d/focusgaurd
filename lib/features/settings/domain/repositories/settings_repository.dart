@@ -1,18 +1,7 @@
-import 'package:flutter/material.dart';
-
 import '../../../mode_selection/domain/entities/focus_mode.dart';
 
 /// Local-only persistence for user settings (spec §17/§25).
-///
-/// `ThemeMode` is used directly as a value type here, not wrapped in a
-/// domain-specific enum — `ThemeCubit` has treated it as the state type
-/// since Phase 1; introducing a parallel domain enum now would just be a
-/// translation layer around a value this project already treats as fine
-/// to use directly.
 abstract class SettingsRepository {
-  Future<ThemeMode?> getThemeMode();
-  Future<void> setThemeMode(ThemeMode mode);
-
   /// The duration to pre-select on the Session Setup screen — spec §17's
   /// "Focus: default duration" setting. Originally (Phase 9) just "remembers
   /// the last duration you chose"; Phase 11 adds an explicit Settings

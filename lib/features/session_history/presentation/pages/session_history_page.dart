@@ -55,6 +55,12 @@ class SessionHistoryPage extends StatelessWidget {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          Image.asset(
+                            'assets/images/empty calender.png',
+                            height: 200,
+                            fit: BoxFit.contain,
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
                           Text(
                             'No focus sessions yet.',
                             style: Theme.of(context).textTheme.bodyMedium,

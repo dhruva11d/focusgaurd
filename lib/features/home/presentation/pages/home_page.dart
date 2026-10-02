@@ -55,7 +55,12 @@ class HomePage extends StatelessWidget {
         create: (_) => sl<SessionHistoryCubit>(),
         child: Scaffold(
           backgroundColor: Colors.transparent,
-          appBar: AppBar(title: const Text('FocusGuard')),
+          appBar: AppBar(
+            title: Text(
+              'FocusGuard',
+              style: AppTypography.appName(context.palette.onSurface),
+            ),
+          ),
           body: SafeArea(
             // Bottom padding clears MainShell's floating pill nav — this
             // screen has no idea the shell exists (still a perfectly
@@ -126,7 +131,7 @@ class _StartOrResumeButton extends StatelessWidget {
 
     return PrimaryActionButton(
       label: running ? 'Resume Session' : 'Start Focus Session',
-      icon: running ? Icons.arrow_forward : Icons.play_arrow_rounded,
+      icon: running ? Icons.arrow_forward_rounded : Icons.play_arrow_rounded,
       onPressed: () {
         HapticFeedback.lightImpact();
         if (running) {
@@ -201,10 +206,27 @@ class _RecentSessionsList extends StatelessWidget {
     }
     if (state.records.isEmpty) {
       return Center(
-        child: Text(
-          'No sessions yet',
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: context.palette.onSurfaceMuted,
+        child: SingleChildScrollView(
+          // The doodle is sized to match the other empty-state
+          // illustrations (session history, waiting room) rather than
+          // squeezed to fit this Expanded's share of the screen — on a
+          // short viewport this scrolls instead of overflowing.
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Image.asset(
+                'assets/images/two empty chairs.png',
+                height: 120,
+                fit: BoxFit.contain,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                'No sessions yet',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: context.palette.onSurfaceMuted,
+                ),
+              ),
+            ],
           ),
         ),
       );

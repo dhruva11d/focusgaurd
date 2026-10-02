@@ -1,18 +1,17 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/di/injector.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../app/theme/theme_cubit.dart';
 import '../../../../design/ambient_background.dart';
 import '../../../../design/duration_picker.dart';
 import '../../../../design/hairline.dart';
 import '../../../../design/section_label.dart';
+import '../../../../design/vuesax_icons.dart';
 import '../../../notification_policy/domain/entities/interruption_filter_capability.dart';
 import '../../../notification_policy/domain/repositories/notification_policy_repository.dart';
 import '../../domain/repositories/settings_repository.dart';
@@ -21,8 +20,10 @@ const int _fallbackDefaultMinutes = 25;
 
 /// Settings screen.
 ///
-/// "Appearance", "Focus" (default session duration), "Notifications", and
-/// "Mode" (Personal/Community switcher) are functional; Detection/Alarm/
+/// No Appearance section — the app is light mode only, with no
+/// [ThemeMode] setting to offer (see `FocusGuardApp`'s doc comment).
+/// "Focus" (default session duration), "Notifications", and "Mode"
+/// (Personal/Community switcher) are functional; Detection/Alarm/
 /// Calls sections (spec §17) are introduced alongside the features they
 /// configure, not stubbed out here ahead of time — e.g. alarm sound/
 /// duration/behavior controls belong here once `AlarmConfig`'s values are
@@ -50,8 +51,6 @@ class SettingsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final themeMode = context.watch<ThemeCubit>().state;
-
     return AmbientBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -66,20 +65,6 @@ class SettingsPage extends StatelessWidget {
               88,
             ),
             children: [
-              const SectionLabel('Appearance'),
-              const SizedBox(height: AppSpacing.md),
-              SegmentedButton<ThemeMode>(
-                segments: const [
-                  ButtonSegment(value: ThemeMode.system, label: Text('System')),
-                  ButtonSegment(value: ThemeMode.light, label: Text('Light')),
-                  ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
-                ],
-                selected: {themeMode},
-                onSelectionChanged: (selection) {
-                  context.read<ThemeCubit>().setThemeMode(selection.first);
-                },
-              ),
-              const SizedBox(height: AppSpacing.xl),
               const SectionLabel('Focus'),
               const SizedBox(height: AppSpacing.md),
               _DefaultDurationSection(settingsRepository: settingsRepository),
@@ -94,7 +79,11 @@ class SettingsPage extends StatelessWidget {
               const SectionLabel('Mode'),
               const SizedBox(height: AppSpacing.sm),
               _SettingsRow(
-                icon: Icons.swap_horiz_outlined,
+                leading: (color) => ImageIcon(
+                  const AssetImage(VuesaxIcons.arrowSwapHorizontal),
+                  size: 26,
+                  color: color,
+                ),
                 title: 'Switch focus mode',
                 subtitle: 'Personal or Community',
                 onTap: () => context.goNamed(AppRoutes.modeSelectionName),
@@ -248,8 +237,7 @@ class _NotificationSilencingSectionState
       // unhandled channel in a test environment) must not leave an
       // indeterminate animation on screen forever. Renders identically to
       // "unavailable" until the real answer arrives, which in practice is
-      // a near-instant flash, same trade-off as ThemeCubit's initial
-      // ThemeMode.system flash before its persisted value loads.
+      // a near-instant flash.
       case null:
       case InterruptionFilterCapability.unavailable:
         return const SizedBox.shrink();
@@ -286,50 +274,101 @@ class _NotificationSilencingSectionState
 /// (a switch, a button). Matches `SessionRecordTile`'s "icon + text row,
 /// caller supplies the `Hairline`" pattern so every list on this screen
 /// reads as one consistent list language.
+///
+/// Standard settings-list conventions, kept inside this app's existing
+/// cardless language rather than importing a different one (e.g. iOS's
+/// colored icon-badge tiles, which would read as a foreign pattern next
+/// to `SessionRecordTile` and everything else here): a rounded ink
+/// response inset slightly from the row's own edges (not a hard-edged
+/// full-bleed rectangle), a comfortable minimum touch target, and the
+/// leading icon sized to actually anchor the row rather than read as a
+/// small decoration next to the title.
 class _SettingsRow extends StatelessWidget {
   const _SettingsRow({
-    required this.icon,
+    this.icon,
+    this.leading,
     required this.title,
     this.subtitle,
     this.trailing,
     this.onTap,
-  });
+  }) : assert(
+         icon != null || leading != null,
+         'Provide icon or leading',
+       );
 
-  final IconData icon;
+  final IconData? icon;
+
+  /// Overrides [icon] for the one row whose best glyph isn't in Material
+  /// Icons — a builder (not a prebuilt widget) so it can be tinted with
+  /// the same `onSurfaceMuted` every [icon] row uses, from inside this
+  /// widget's own `build` rather than guessed at the call site.
+  final Widget Function(Color color)? leading;
   final String title;
   final String? subtitle;
   final Widget? trailing;
   final VoidCallback? onTap;
 
+  static const _rowRadius = BorderRadius.all(Radius.circular(AppRadii.md));
+
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-        child: Row(
-          children: [
-            Icon(icon, color: palette.onSurfaceMuted, size: 22),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: Theme.of(context).textTheme.bodyMedium),
-                  if (subtitle != null)
-                    Text(
-                      subtitle!,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: _rowRadius,
+        child: ConstrainedBox(
+          // A real minimum touch target (Material's own 48dp baseline),
+          // not just whatever the icon + one line of text happens to
+          // need — rows with no subtitle were noticeably tighter than
+          // rows with one before this.
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Padding(
+            // Vertical only — horizontal stays flush with `SectionLabel`
+            // above it (the `ListView`'s own padding already insets
+            // everything from the screen edge); the rounded `InkWell`
+            // still reads fine without extra inset of its own since it's
+            // already contained within that margin.
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+            child: Row(
+              children: [
+                leading?.call(palette.onSurfaceMuted) ??
+                    Icon(icon, color: palette.onSurfaceMuted, size: 26),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        title,
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                      if (subtitle != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle!,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                if (trailing != null) ...[
+                  const SizedBox(width: AppSpacing.sm),
+                  trailing!,
+                ] else if (onTap != null) ...[
+                  const SizedBox(width: AppSpacing.sm),
+                  Icon(
+                    Icons.chevron_right,
+                    color: palette.onSurfaceFaint,
+                    size: 24,
+                  ),
                 ],
-              ),
+              ],
             ),
-            if (trailing != null)
-              trailing!
-            else if (onTap != null)
-              Icon(Icons.chevron_right, color: palette.onSurfaceFaint),
-          ],
+          ),
         ),
       ),
     );

@@ -10,6 +10,7 @@ import '../../../../design/ambient_background.dart';
 import '../../../../design/fade_slide_in.dart';
 import '../../../../design/glow_action_tile.dart';
 import '../../../../design/hairline.dart';
+import '../../../../design/vuesax_icons.dart';
 import '../../../settings/domain/repositories/settings_repository.dart';
 import '../../../mode_selection/domain/entities/focus_mode.dart';
 
@@ -97,7 +98,11 @@ class CommunityHomePage extends StatelessWidget {
                 ),
                 const Hairline(),
                 _QuietActionRow(
-                  icon: Icons.history_outlined,
+                  leading: (color) => ImageIcon(
+                    const AssetImage(VuesaxIcons.clock),
+                    size: 22,
+                    color: color,
+                  ),
                   title: 'History',
                   subtitle: 'Your past community sessions.',
                   onTap: () =>
@@ -119,13 +124,19 @@ class CommunityHomePage extends StatelessWidget {
 /// room" for attention on this screen.
 class _QuietActionRow extends StatelessWidget {
   const _QuietActionRow({
-    required this.icon,
+    this.icon,
+    this.leading,
     required this.title,
     required this.subtitle,
     required this.onTap,
-  });
+  }) : assert(icon != null || leading != null, 'Provide icon or leading');
 
-  final IconData icon;
+  final IconData? icon;
+
+  /// Overrides [icon] for the one row ("History") whose best glyph isn't
+  /// in Material Icons — a builder, not a prebuilt widget, so it still
+  /// gets tinted with the same `onSurfaceMuted` [icon] rows use.
+  final Widget Function(Color color)? leading;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
@@ -139,7 +150,8 @@ class _QuietActionRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
         child: Row(
           children: [
-            Icon(icon, color: palette.onSurfaceMuted, size: 22),
+            leading?.call(palette.onSurfaceMuted) ??
+                Icon(icon, color: palette.onSurfaceMuted, size: 22),
             const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(

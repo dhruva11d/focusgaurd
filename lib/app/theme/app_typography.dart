@@ -14,33 +14,54 @@ import 'package:google_fonts/google_fonts.dart';
 /// provide, and it's one of the more common "generated UI" tells when
 /// overused.
 abstract final class AppTypography {
+  /// A modest, standard step up from Material 3's own default type scale
+  /// (displayLarge 57, bodyLarge 16, titleMedium 16, bodyMedium 14,
+  /// bodySmall 12, labelSmall 11) — every role gets larger, in the same
+  /// relative order, rather than one role jumping ahead of its neighbors.
+  /// Kept deliberately modest (roughly +1 to +2px per role) since several
+  /// screens are already laid out close to their width/overflow budget.
+  static const double _displayLargeSize = 58;
+  static const double _headlineSmallSize = 26;
+  static const double _titleMediumSize = 18;
+  static const double _bodyLargeSize = 17;
+  static const double _bodyMediumSize = 15;
+  static const double _bodySmallSize = 13;
+  static const double _labelSmallSize = 12;
+
   /// The full Material [TextTheme], built on Jost.
   static TextTheme textTheme(Color onSurface, Color onSurfaceMuted) {
     final base = GoogleFonts.jostTextTheme();
     return base
         .copyWith(
           displayLarge: base.displayLarge?.copyWith(
+            fontSize: _displayLargeSize,
             fontWeight: FontWeight.w500,
             letterSpacing: -0.5,
             height: 1.05,
           ),
           headlineSmall: base.headlineSmall?.copyWith(
+            fontSize: _headlineSmallSize,
             fontWeight: FontWeight.w600,
             letterSpacing: -0.2,
           ),
           titleMedium: base.titleMedium?.copyWith(
+            fontSize: _titleMediumSize,
             fontWeight: FontWeight.w500,
             letterSpacing: -0.1,
           ),
+          bodyLarge: base.bodyLarge?.copyWith(fontSize: _bodyLargeSize),
           bodyMedium: base.bodyMedium?.copyWith(
+            fontSize: _bodyMediumSize,
             fontWeight: FontWeight.w400,
             height: 1.4,
           ),
           bodySmall: base.bodySmall?.copyWith(
+            fontSize: _bodySmallSize,
             fontWeight: FontWeight.w400,
             height: 1.35,
           ),
           labelSmall: base.labelSmall?.copyWith(
+            fontSize: _labelSmallSize,
             fontWeight: FontWeight.w600,
             letterSpacing: 0.3,
           ),
@@ -48,11 +69,13 @@ abstract final class AppTypography {
         .apply(bodyColor: onSurface, displayColor: onSurface)
         .copyWith(
           bodySmall: base.bodySmall?.copyWith(
+            fontSize: _bodySmallSize,
             color: onSurfaceMuted,
             fontWeight: FontWeight.w400,
             height: 1.35,
           ),
           labelSmall: base.labelSmall?.copyWith(
+            fontSize: _labelSmallSize,
             color: onSurfaceMuted,
             fontWeight: FontWeight.w600,
             letterSpacing: 0.3,
@@ -87,12 +110,28 @@ abstract final class AppTypography {
   /// with the one true hero number on a Focus screen.
   static TextStyle heroStat(Color color) {
     return GoogleFonts.jost(
-      fontSize: 40,
+      fontSize: 44,
       fontWeight: FontWeight.w600,
       letterSpacing: -0.5,
       height: 1.05,
       color: color,
       fontFeatures: const [FontFeature.tabularFigures()],
+    );
+  }
+
+  /// The app's own name ("FocusGuard"), wherever it appears as a title —
+  /// currently Home's and Mode Selection's `AppBar`s. Deliberately its own
+  /// style rather than the shared `titleMedium` every other screen's
+  /// `AppBar` title uses (that would make "Settings," "Get Ready," and
+  /// every other screen title just as large) — larger, semibold, and
+  /// slightly tightened, so the wordmark itself reads as a considered
+  /// piece of brand type rather than a plain screen heading.
+  static TextStyle appName(Color color) {
+    return GoogleFonts.jost(
+      fontSize: 24,
+      fontWeight: FontWeight.w600,
+      letterSpacing: -0.4,
+      color: color,
     );
   }
 }

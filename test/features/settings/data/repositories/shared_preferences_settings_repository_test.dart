@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:untitled5/features/mode_selection/domain/entities/focus_mode.dart';
@@ -10,37 +9,6 @@ void main() {
   });
 
   group('SharedPreferencesSettingsRepository', () {
-    group('theme mode', () {
-      test('getThemeMode() returns null when nothing has been persisted', () async {
-        final repository = SharedPreferencesSettingsRepository();
-
-        expect(await repository.getThemeMode(), isNull);
-      });
-
-      test('round-trips a persisted theme mode', () async {
-        final repository = SharedPreferencesSettingsRepository();
-
-        await repository.setThemeMode(ThemeMode.dark);
-
-        expect(await repository.getThemeMode(), ThemeMode.dark);
-      });
-
-      test('persists across repository instances', () async {
-        final writer = SharedPreferencesSettingsRepository();
-        await writer.setThemeMode(ThemeMode.light);
-
-        final reader = SharedPreferencesSettingsRepository();
-        expect(await reader.getThemeMode(), ThemeMode.light);
-      });
-
-      test('an unrecognized stored value is ignored rather than throwing', () async {
-        SharedPreferences.setMockInitialValues({'settings.themeMode': 'not-a-real-theme-mode'});
-        final repository = SharedPreferencesSettingsRepository();
-
-        expect(await repository.getThemeMode(), isNull);
-      });
-    });
-
     group('default focus duration', () {
       test('getDefaultFocusDuration() returns null when nothing has been persisted', () async {
         final repository = SharedPreferencesSettingsRepository();

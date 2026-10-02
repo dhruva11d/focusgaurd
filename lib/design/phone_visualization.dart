@@ -53,7 +53,7 @@ class PhoneVisualization extends StatelessWidget {
   };
 
   IconData _stateIcon() => switch (state) {
-    PhoneVisualState.waiting => Icons.screen_rotation_alt_outlined,
+    PhoneVisualState.waiting => Icons.screen_rotation_alt_rounded,
     PhoneVisualState.stabilizing => Icons.hourglass_top_rounded,
     PhoneVisualState.secure => Icons.check_rounded,
     PhoneVisualState.call => Icons.call_rounded,

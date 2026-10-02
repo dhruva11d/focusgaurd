@@ -3,16 +3,15 @@ import 'package:flutter/services.dart';
 
 import '../app/theme/app_palette.dart';
 
-/// The environment every screen sits on: the single sky photograph
-/// `assets/images/main bg.png`, shown full-bleed in every theme and on
-/// every screen (including the focus session) so the app reads as one
-/// continuous place. There is no procedural glow or drift on top of it.
+/// The environment every screen sits on: currently just a plain fill in
+/// [AppPalette.background], the same on every screen (including the focus
+/// session) so the app reads as one continuous place. This used to be a
+/// full-bleed photograph; that's been pulled out pending a replacement
+/// background, so right now this is deliberately flat.
 class AmbientBackground extends StatelessWidget {
   const AmbientBackground({super.key, required this.child});
 
   final Widget child;
-
-  static const _photo = 'assets/images/main bg.png';
 
   @override
   Widget build(BuildContext context) {
@@ -37,10 +36,7 @@ class AmbientBackground extends StatelessWidget {
           ),
       child: DecoratedBox(
         decoration: BoxDecoration(color: palette.background),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [Image.asset(_photo, fit: BoxFit.cover), child],
-        ),
+        child: child,
       ),
     );
   }

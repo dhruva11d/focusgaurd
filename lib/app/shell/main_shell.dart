@@ -30,10 +30,29 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _index = 0;
 
-  static const _items = [
-    FloatingPillNavItem(icon: Icons.self_improvement_outlined, label: 'Focus'),
-    FloatingPillNavItem(icon: Icons.history_outlined, label: 'History'),
-    FloatingPillNavItem(icon: Icons.settings_outlined, label: 'Settings'),
+  // `final`, not `const` — a per-item icon builder closure isn't a
+  // constant expression, unlike the raw `IconData` this used to be.
+  static final _items = [
+    FloatingPillNavItem(
+      icon: (size, color) =>
+          Icon(Icons.self_improvement_outlined, size: size, color: color),
+      label: 'Focus',
+    ),
+    FloatingPillNavItem(
+      // A plain clock reads thinner and cleaner than `history_outlined`'s
+      // clock-with-backward-arrow glyph, better matching this bar's
+      // minimal, single-weight icon language.
+      icon: (size, color) =>
+          Icon(Icons.access_time_outlined, size: size, color: color),
+      label: 'History',
+    ),
+    FloatingPillNavItem(
+      // Slim sliders read lighter than the bulkier gear glyph — same
+      // reasoning as History's swap above.
+      icon: (size, color) =>
+          Icon(Icons.tune_outlined, size: size, color: color),
+      label: 'Settings',
+    ),
   ];
 
   @override

@@ -45,10 +45,15 @@ void main() {
     expect(find.text('focused'), findsOneWidget);
     expect(find.text('No sessions yet'), findsOneWidget);
 
+    // By key, not by icon — the tab's icon is just whatever glyph best
+    // fits "Settings" at the moment (Material today, maybe a vuesax
+    // asset tomorrow); the key is the stable thing identifying *which
+    // tab* this is, same role `bySemanticsLabel` plays in the
+    // screen-reader test below.
     await tester.tap(
       find.descendant(
         of: find.byType(FloatingPillNav),
-        matching: find.byIcon(Icons.settings_outlined),
+        matching: find.byKey(const ValueKey('navTab_Settings')),
       ),
     );
     await pumpSettled(tester);
@@ -57,14 +62,13 @@ void main() {
     // `FloatingPillNav`'s doc comment), so only the Settings page's own
     // title shows this text.
     expect(find.text('Settings'), findsOneWidget);
-    expect(find.text('Appearance'), findsOneWidget);
 
-    await tester.tap(find.text('Dark'));
-    await pumpSettled(tester);
-
+    // Light mode only — no Appearance section to navigate, and the app's
+    // theme is always light regardless (see `FocusGuardApp`'s doc
+    // comment).
     expect(
-      Theme.of(tester.element(find.text('Appearance'))).brightness,
-      Brightness.dark,
+      Theme.of(tester.element(find.text('Settings'))).brightness,
+      Brightness.light,
     );
   });
 

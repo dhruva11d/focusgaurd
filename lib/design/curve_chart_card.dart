@@ -4,6 +4,7 @@ import '../app/theme/app_colors.dart';
 import '../app/theme/app_palette.dart';
 import '../app/theme/app_spacing.dart';
 import 'hero_card.dart';
+import 'vuesax_icons.dart';
 
 /// The reference stats screen's hero: a dark smoky-glass card holding a
 /// smooth weekly curve with a marker on the selected day, a row of
@@ -142,7 +143,11 @@ class CurveChartCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   _RangeArrow(
-                    icon: Icons.chevron_left,
+                    icon: (size, color) => ImageIcon(
+                      const AssetImage(VuesaxIcons.arrowLeft),
+                      size: size,
+                      color: color,
+                    ),
                     semanticLabel: 'Previous week',
                     onTap: onPreviousWeek,
                   ),
@@ -159,7 +164,11 @@ class CurveChartCard extends StatelessWidget {
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   _RangeArrow(
-                    icon: Icons.chevron_right,
+                    icon: (size, color) => ImageIcon(
+                      const AssetImage(VuesaxIcons.arrowRight),
+                      size: size,
+                      color: color,
+                    ),
                     semanticLabel: 'Next week',
                     onTap: onNextWeek,
                   ),
@@ -235,7 +244,12 @@ class _RangeArrow extends StatelessWidget {
     required this.onTap,
   });
 
-  final IconData icon;
+  /// A [VuesaxIcons] arrow glyph (via `ImageIcon`) rather than a Material
+  /// chevron — this is an actual week-pager ("go to the previous/next
+  /// week"), not a list row's disclosure indicator, so an arrow is the
+  /// more accurate metaphor here even though other rows elsewhere in the
+  /// app keep Material's chevron for that different meaning.
+  final Widget Function(double size, Color color) icon;
   final String semanticLabel;
   final VoidCallback? onTap;
 
@@ -253,10 +267,9 @@ class _RangeArrow extends StatelessWidget {
         child: SizedBox(
           width: 44,
           height: 44,
-          child: Icon(
-            icon,
-            size: 20,
-            color: palette.heroOnSurface.withValues(
+          child: icon(
+            20,
+            palette.heroOnSurface.withValues(
               alpha: onTap == null ? 0.25 : 0.8,
             ),
           ),
