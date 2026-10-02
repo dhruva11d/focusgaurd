@@ -1,12 +1,10 @@
-import 'dart:math' as math;
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 
 import '../app/theme/app_motion.dart';
 import '../app/theme/app_palette.dart';
 import '../app/theme/app_spacing.dart';
 import 'glass_surface.dart';
+import 'glossy_glass.dart';
 
 /// A floating capsule bottom nav — the navigation model the reference set
 /// (the wallet app, the notes app) uses consistently: a pill island
@@ -46,7 +44,7 @@ class FloatingPillNav extends StatelessWidget {
   /// bar glass remains visible above and below it — and the lens's own
   /// bottom contact-shadow (see `_Puck`) has room to actually show within
   /// that margin instead of being clipped by the bar's own edge.
-  static const _puckSize = 70.0;
+  static const _puckSize = 68.0;
 
   static const _barRadius = BorderRadius.all(Radius.circular(AppRadii.pill));
 
@@ -148,126 +146,22 @@ class FloatingPillNavItem {
   final String label;
 }
 
-/// The glass lens over the selected tab. The rim/highlight is the supplied
-/// glass-bubble artwork ([_ringAsset]) itself, not a hand-painted
-/// approximation of one — nothing is drawn behind or inside it to shade
-/// it; its elevation instead comes from a light, soft contact shadow
-/// ([_PuckContactShadowPainter]) traced around its lower curvature —
-/// left, bottom, and right — not a flat mark centered under it or a glow
-/// wrapping the whole circle. Beneath the artwork, almost no color is
-/// added — what reads as the lens's "fill" is the bar's own glass showing
-/// through, pushed through a second, stronger [BackdropFilter] blur so
-/// that region reads as
-/// denser/more diffused glass rather than a flat painted circle. Sized
-/// smaller than the bar it sits in (see [FloatingPillNav._puckSize] vs
-/// `_barInnerHeight`), so it stays contained rather than spilling past the
-/// bar's own edges.
+/// The glass lens over the selected tab — the plain [GlossyGlass] recipe
+/// at a fixed circular size, smaller than the bar it sits in (see
+/// [FloatingPillNav._puckSize] vs `_barInnerHeight`) so it stays
+/// contained rather than spilling past the bar's own edges.
 class _Puck extends StatelessWidget {
   const _Puck({required this.size});
 
   final double size;
 
-  static const _ringAsset = 'assets/images/bubble round777.png';
-
   @override
   Widget build(BuildContext context) {
-    final palette = context.palette;
-
-    return SizedBox(
-      width: size,
-      height: size,
-      child: Stack(
-        alignment: Alignment.center,
-        // The contact shadow below is deliberately positioned past this
-        // box's own bottom edge (see its comment) — it must not be
-        // clipped to size x size, only to the bar above it.
-        clipBehavior: Clip.none,
-        children: [
-          // The elevation cue, done as an actual *contact* shadow — a
-          // light, heavily blurred arc that follows the circle's own
-          // lower curvature (left side, bottom, and right side, not just
-          // a flat line centered under it), the way light wrapping a
-          // raised sphere shades its whole underside rather than just the
-          // point directly beneath it.
-          CustomPaint(
-            size: Size.square(size * 1.3),
-            painter: _PuckContactShadowPainter(
-              color: palette.glassShadow.withValues(alpha: 0.17),
-            ),
-          ),
-          ClipOval(
-            child: BackdropFilter(
-              // Stronger than the bar's own blur — re-diffuses what the
-              // bar is already showing through this spot, rather than
-              // painting a new color over it. This is what makes the lens
-              // read as "more glass," not a different material.
-              filter: ImageFilter.blur(
-                sigmaX: palette.glassBlurSigma * 1.4,
-                sigmaY: palette.glassBlurSigma * 1.4,
-              ),
-              // A hair of extra highlight wash — "slightly more
-              // dimensional than the bar behind it," never an opaque fill
-              // of its own.
-              child: ColoredBox(
-                color: palette.glassHighlight.withValues(alpha: 0.12),
-                child: SizedBox(width: size, height: size),
-              ),
-            ),
-          ),
-          Image.asset(
-            _ringAsset,
-            width: size,
-            height: size,
-            // The source art is much higher-resolution than this; keep
-            // its fine highlight detail legible at nav-bar scale instead
-            // of letting mipmap downsampling flatten it away.
-            filterQuality: FilterQuality.high,
-          ),
-        ],
-      ),
+    return GlossyGlass(
+      shape: BoxShape.circle,
+      child: SizedBox(width: size, height: size),
     );
   }
-}
-
-/// Paints the lens's contact shadow as a thick, heavily blurred arc traced
-/// around the circle's lower ~160° (through the left side, the bottom, and
-/// the right side) rather than a flat shape centered under it — so the
-/// shadow reads as wrapping the object's underside, not as a separate mark
-/// floating beneath it.
-class _PuckContactShadowPainter extends CustomPainter {
-  const _PuckContactShadowPainter({required this.color});
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = size.center(Offset.zero);
-    final canvasRadius = size.width / 2;
-    final arcRadius = canvasRadius * 0.78;
-
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = canvasRadius * 0.34
-      ..strokeCap = StrokeCap.round
-      ..color = color
-      ..maskFilter = MaskFilter.blur(BlurStyle.normal, canvasRadius * 0.26);
-
-    // Flutter's arc angle is 0 = due east, increasing clockwise. Starting
-    // just above due-east and sweeping down through south (bottom) to just
-    // above due-west covers the left side, the bottom, and the right side
-    // — not the top.
-    canvas.drawArc(
-      Rect.fromCircle(center: center, radius: arcRadius),
-      math.pi * 0.08,
-      math.pi * 0.84,
-      false,
-      paint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _PuckContactShadowPainter oldDelegate) =>
-      color != oldDelegate.color;
 }
 
 class _NavItem extends StatefulWidget {

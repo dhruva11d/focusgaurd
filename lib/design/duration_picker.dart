@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../app/theme/app_motion.dart';
 import '../app/theme/app_palette.dart';
 import '../app/theme/app_spacing.dart';
+import 'glossy_glass.dart';
 
 const List<int> _defaultPresets = [15, 25, 45, 60];
 const int _customSentinelMinutes = -1;
@@ -148,14 +149,7 @@ class _DurationChip extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
-  static const _chipAsset = 'assets/images/chip main.png';
-
-  /// The pill's straight middle section in the source artwork
-  /// (1691×930px) — the only region `Image.centerSlice`'s nine-patch
-  /// stretch is allowed to grow, so the rounded chrome end-caps stay
-  /// fixed size as the chip widens to fit each label instead of
-  /// warping into an oval.
-  static const _centerSlice = Rect.fromLTRB(465, 0, 1226, 930);
+  static const _radius = BorderRadius.all(Radius.circular(AppRadii.pill));
 
   @override
   Widget build(BuildContext context) {
@@ -173,34 +167,26 @@ class _DurationChip extends StatelessWidget {
           duration: AppMotion.fast,
           curve: AppMotion.fastCurve,
           decoration: BoxDecoration(
-            borderRadius: const BorderRadius.all(
-              Radius.circular(AppRadii.pill),
-            ),
+            borderRadius: _radius,
             color: selected ? palette.accent.withValues(alpha: 0.16) : null,
           ),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Positioned.fill(
-                child: Image.asset(
-                  _chipAsset,
-                  fit: BoxFit.fill,
-                  centerSlice: _centerSlice,
-                ),
+          // The same plain, flat glass surface the floating nav's
+          // selected-tab lens uses, as a pill instead of a circle —
+          // rather than the static chrome-ring artwork this used to be.
+          child: GlossyGlass(
+            borderRadius: _radius,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: 10,
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: 10,
-                ),
-                child: Text(
-                  label,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(color: color),
-                ),
+              child: Text(
+                label,
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(color: color),
               ),
-            ],
+            ),
           ),
         ),
       ),
