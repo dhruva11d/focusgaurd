@@ -5,14 +5,14 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/di/injector.dart';
 import '../../../../app/router/app_routes.dart';
-import '../../../../app/theme/app_gradients.dart';
+import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../design/ambient_background.dart';
-import '../../../../design/colored_glass_card.dart';
 import '../../../../design/fade_slide_in.dart';
 import '../../../../design/hairline.dart';
+import '../../../../design/hero_card.dart';
 import '../../../../design/primary_action_button.dart';
 import '../../../../design/section_label.dart';
 import '../../../focus_session/domain/entities/focus_session_status.dart';
@@ -161,31 +161,55 @@ class _TodayFocusStat extends StatelessWidget {
         .state
         .todayFocusedDuration;
 
-    // The one vivid "colored glass card" (doc §6) on this screen — the
-    // day's headline number, given the same glowing-metric treatment as
-    // the reference cards, rather than plain text on the open background.
-    return ColoredGlassCard(
-      gradientColors: AppGradients.accent,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final palette = context.palette;
+
+    // The exact same dark, smoky-navy HeroCard treatment `CurveChartCard`
+    // uses (including its teal pooling-light glow) — one consistent
+    // "hero card" look across Home and Session History, no green tint.
+    return HeroCard(
+      child: Stack(
+        clipBehavior: Clip.none,
         children: [
-          Text(
-            'Today',
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(color: Colors.white),
+          Positioned(
+            left: -AppSpacing.xl,
+            right: -AppSpacing.xl,
+            bottom: -AppSpacing.xl - 20,
+            height: 160,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    colors: [
+                      AppColors.mistySkyLight.withValues(alpha: 0.55),
+                      AppColors.mistySkyLight.withValues(alpha: 0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            formatMinutes(todayFocused),
-            style: AppTypography.heroStat(Colors.white),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            'focused',
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(color: Colors.white70),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Today',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: palette.heroOnSurface,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                formatMinutes(todayFocused),
+                style: AppTypography.heroStat(palette.heroOnSurface),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'focused',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: palette.heroOnSurfaceMuted,
+                ),
+              ),
+            ],
           ),
         ],
       ),

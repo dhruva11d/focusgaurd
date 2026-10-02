@@ -148,6 +148,15 @@ class _DurationChip extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
+  static const _chipAsset = 'assets/images/chip main.png';
+
+  /// The pill's straight middle section in the source artwork
+  /// (1691×930px) — the only region `Image.centerSlice`'s nine-patch
+  /// stretch is allowed to grow, so the rounded chrome end-caps stay
+  /// fixed size as the chip widens to fit each label instead of
+  /// warping into an oval.
+  static const _centerSlice = Rect.fromLTRB(465, 0, 1226, 930);
+
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
@@ -163,28 +172,35 @@ class _DurationChip extends StatelessWidget {
         child: AnimatedContainer(
           duration: AppMotion.fast,
           curve: AppMotion.fastCurve,
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: 10,
-          ),
           decoration: BoxDecoration(
             borderRadius: const BorderRadius.all(
               Radius.circular(AppRadii.pill),
             ),
-            color: selected
-                ? palette.accent.withValues(alpha: 0.16)
-                : palette.glassFill,
-            border: Border.all(
-              color: selected
-                  ? palette.accent.withValues(alpha: 0.5)
-                  : palette.glassBorder,
-            ),
+            color: selected ? palette.accent.withValues(alpha: 0.16) : null,
           ),
-          child: Text(
-            label,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(color: color),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Positioned.fill(
+                child: Image.asset(
+                  _chipAsset,
+                  fit: BoxFit.fill,
+                  centerSlice: _centerSlice,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: 10,
+                ),
+                child: Text(
+                  label,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodyMedium?.copyWith(color: color),
+                ),
+              ),
+            ],
           ),
         ),
       ),

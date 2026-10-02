@@ -79,6 +79,7 @@ flutter:
     - assets/images/flipped phone.png
     - assets/images/two empty chairs.png
     - assets/images/vibrate.png
+    - assets/images/chip main.png
     - assets/Icon/vuesax/outline/
 
   # To add assets to your application, add an assets section, like this:
