@@ -8,8 +8,8 @@ import '../app/theme/app_palette.dart';
 /// [BackdropFilter] core, and a thin hairline border. Deliberately plain:
 /// no gradient bezel, no specular glint, no "bead of water" bulge — just
 /// enough glass to read as material, generalized over [shape]/
-/// [borderRadius] so the same simple recipe serves both a circular puck
-/// and a pill-shaped chip that grows to fit a label.
+/// [borderRadius] so the same simple recipe serves any pill- or
+/// circle-shaped surface that grows to fit its content.
 class GlossyGlass extends StatelessWidget {
   const GlossyGlass({
     super.key,
