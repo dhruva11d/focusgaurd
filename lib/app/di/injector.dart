@@ -28,6 +28,7 @@ import '../../features/notification_policy/domain/repositories/notification_poli
 import '../../features/notification_policy/presentation/cubit/notification_policy_cubit.dart';
 import '../../features/physical_state/data/repositories/motion_backed_physical_state_repository.dart';
 import '../../features/physical_state/domain/repositories/physical_state_repository.dart';
+import '../../features/session_history/data/repositories/pending_session_store.dart';
 import '../../features/session_history/data/repositories/supabase_session_history_repository.dart';
 import '../../features/session_history/domain/repositories/session_history_repository.dart';
 import '../../features/session_history/domain/services/session_history_recorder.dart';
@@ -116,8 +117,12 @@ void configureDependencies(Environment environment) {
   sl.registerLazySingleton<SupabaseClientProvider>(
     () => SupabaseClientProvider(sl<Environment>()),
   );
+  sl.registerLazySingleton<PendingSessionStore>(PendingSessionStore.new);
   sl.registerLazySingleton<SessionHistoryRepository>(
-    () => SupabaseSessionHistoryRepository(sl<SupabaseClientProvider>()),
+    () => SupabaseSessionHistoryRepository(
+      sl<SupabaseClientProvider>(),
+      sl<PendingSessionStore>(),
+    ),
   );
   sl.registerSingleton<SessionHistoryRecorder>(
     SessionHistoryRecorder(
@@ -154,6 +159,7 @@ void configureDependencies(Environment environment) {
     () => SupabaseAuthRepository(
       sl<SupabaseClientProvider>(),
       sl<PushRepository>(),
+      sl<PendingSessionStore>(),
     ),
   );
   sl.registerLazySingleton<IdentityRepository>(

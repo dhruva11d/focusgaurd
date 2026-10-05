@@ -12,6 +12,7 @@ import '../features/settings/domain/repositories/settings_repository.dart';
 import 'app.dart';
 import 'config/environment.dart';
 import 'di/injector.dart';
+import 'session_sync_trigger.dart';
 import 'start_location.dart';
 
 const _deviceHistoryDiscardedKey = 'accounts.device_history_discarded_v1';
@@ -45,6 +46,7 @@ Future<void> bootstrap(Environment environment) async {
   if (initialLocation != AppRoutes.auth) {
     unawaited(sl<PushRepository>().registerDevice());
   }
+  SessionSyncTrigger().start();
 
   runApp(FocusGuardApp(initialLocation: initialLocation));
 }

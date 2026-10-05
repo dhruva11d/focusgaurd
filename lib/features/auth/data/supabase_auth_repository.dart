@@ -5,6 +5,7 @@ import '../../../core/error/app_failure.dart';
 import '../../../core/error/result.dart';
 import '../../community/data/supabase_client_provider.dart';
 import '../../push/domain/repositories/push_repository.dart';
+import '../../session_history/data/repositories/pending_session_store.dart';
 import '../domain/entities/account.dart';
 import '../domain/repositories/auth_repository.dart';
 
@@ -14,10 +15,15 @@ import '../domain/repositories/auth_repository.dart';
 const emailVerificationRedirect = 'https://guard-40edf.web.app/email-verified';
 
 class SupabaseAuthRepository implements AuthRepository {
-  SupabaseAuthRepository(this._clientProvider, this._pushRepository);
+  SupabaseAuthRepository(
+    this._clientProvider,
+    this._pushRepository,
+    this._pendingSessions,
+  );
 
   final SupabaseClientProvider _clientProvider;
   final PushRepository _pushRepository;
+  final PendingSessionStore _pendingSessions;
 
   @override
   Future<Result<Account?>> currentAccount() async {
@@ -129,6 +135,9 @@ class SupabaseAuthRepository implements AuthRepository {
     try {
       // Best effort: a failed unregister must not leave the user signed in.
       await _pushRepository.unregisterDevice();
+      // Sessions still waiting to upload belong to this account. The next
+      // person to sign in on this device must not inherit them.
+      await _pendingSessions.clear();
       final client = await _clientProvider.client();
       await client.auth.signOut();
       return const Result.success(null);

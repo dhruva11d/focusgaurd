@@ -1,19 +1,26 @@
 import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../community/data/supabase_client_provider.dart';
 import '../../domain/entities/session_outcome.dart';
 import '../../domain/entities/session_record.dart';
 import '../../domain/repositories/session_history_repository.dart';
+import 'pending_session_store.dart';
 
-/// Personal session history, stored on the server per account. Only ever
-/// reads and writes the signed-in user's own rows (RLS enforces it).
+/// Personal session history, stored on the server per account, with a
+/// device-local outbox for sessions finished while offline.
 ///
-/// A failed write is logged, not retried — a session that couldn't be saved
-/// while offline is lost. Offline queuing is a known gap, not handled here.
+/// Every finished session is written to the outbox first, then uploaded.
+/// Uploads are idempotent (see `client_id` in `005_offline_sync.sql`), so a
+/// retry can't duplicate a session. Sync runs right after a session ends,
+/// when the app opens or comes to the foreground, and when connectivity
+/// returns while the app is open. Nothing syncs while the app is closed.
 class SupabaseSessionHistoryRepository implements SessionHistoryRepository {
-  SupabaseSessionHistoryRepository(this._clientProvider);
+  SupabaseSessionHistoryRepository(this._clientProvider, this._store);
 
   final SupabaseClientProvider _clientProvider;
+  final PendingSessionStore _store;
+  bool _syncing = false;
 
   @override
   Future<void> record(SessionRecord record) async {
@@ -24,17 +31,68 @@ class SupabaseSessionHistoryRepository implements SessionHistoryRepository {
         debugPrint('[History] no signed-in account; session not saved');
         return;
       }
-      await client.from('personal_sessions').insert({
-        'user_id': userId,
-        'started_at': record.startedAt.toUtc().toIso8601String(),
-        'total_seconds': record.totalDuration.inSeconds,
-        'focused_seconds': record.focusedDuration.inSeconds,
-        'outcome': record.outcome.name,
-        'violation_count': record.violationCount,
-        'call_exemption_count': record.callExemptionCount,
-      });
+      await _store.add(
+        PendingSession(
+          clientId: '$userId:${record.startedAt.toUtc().microsecondsSinceEpoch}',
+          userId: userId,
+          record: record,
+        ),
+      );
     } catch (e) {
-      debugPrint('[History] could not save session: $e');
+      debugPrint('[History] could not queue session: $e');
+      return;
+    }
+    await syncPending();
+  }
+
+  @override
+  Future<void> syncPending() async {
+    if (_syncing) return;
+    _syncing = true;
+    try {
+      final client = await _clientProvider.client();
+      final currentUserId = client.auth.currentUser?.id;
+      if (currentUserId == null) return;
+
+      for (final session in await _store.load()) {
+        if (session.userId != currentUserId) {
+          // Sign-out already discards the outbox; this only guards against
+          // uploading one account's sessions under another.
+          await _store.remove(session.clientId);
+          continue;
+        }
+        try {
+          await client.from('personal_sessions').upsert(
+            {
+              'client_id': session.clientId,
+              'user_id': session.userId,
+              'started_at': session.record.startedAt.toUtc().toIso8601String(),
+              'total_seconds': session.record.totalDuration.inSeconds,
+              'focused_seconds': session.record.focusedDuration.inSeconds,
+              'outcome': session.record.outcome.name,
+              'violation_count': session.record.violationCount,
+              'call_exemption_count': session.record.callExemptionCount,
+            },
+            onConflict: 'client_id',
+            ignoreDuplicates: true,
+          );
+          await _store.remove(session.clientId);
+        } on PostgrestException catch (e) {
+          // The server rejected this record for a reason a retry won't fix.
+          // Drop it so it can't block the sessions queued behind it.
+          debugPrint('[History] server rejected a session, dropping it: ${e.message}');
+          await _store.remove(session.clientId);
+        } catch (e) {
+          // Network or auth trouble. Stop here so order is kept; the rest
+          // waits for the next sync trigger.
+          debugPrint('[History] sync paused, will retry: $e');
+          return;
+        }
+      }
+    } catch (e) {
+      debugPrint('[History] sync paused, will retry: $e');
+    } finally {
+      _syncing = false;
     }
   }
 

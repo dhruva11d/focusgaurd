@@ -16,4 +16,7 @@ class FakeSessionHistoryRepository implements SessionHistoryRepository {
     if (error != null) throw error;
     return List.unmodifiable(stored);
   }
+
+  @override
+  Future<void> syncPending() async {}
 }

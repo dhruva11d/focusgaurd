@@ -9,4 +9,9 @@ abstract class SessionHistoryRepository {
   /// keeping this repository's ordering fixed and simple rather than
   /// taking a sort-direction parameter nothing currently varies.
   Future<List<SessionRecord>> getAll();
+
+  /// Uploads any sessions finished while offline. Safe to call often — a
+  /// call that finds nothing to do, or finds a sync already running, returns
+  /// immediately.
+  Future<void> syncPending();
 }
