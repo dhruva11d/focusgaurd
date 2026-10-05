@@ -1,7 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/entities/session_history_stats.dart';
-import '../../domain/entities/session_record.dart';
 import '../../domain/repositories/session_history_repository.dart';
 import '../../domain/services/today_focused_duration.dart';
 import 'session_history_state.dart';
@@ -28,23 +27,23 @@ class SessionHistoryCubit extends Cubit<SessionHistoryState> {
   final DateTime Function() _now;
 
   Future<void> load() async {
-    // Never leave the UI stuck showing a loading spinner forever (spec
-    // §31) — a repository failure degrades to "no history yet" rather
-    // than an unrecoverable state.
-    List<SessionRecord> records;
-    try {
-      records = await _repository.getAll();
-    } catch (_) {
-      records = const [];
-    }
-
+    emit(const SessionHistoryState());
+    final result = await _repository.getAll();
     if (isClosed) return;
-    emit(
-      SessionHistoryState(
-        status: SessionHistoryStatus.loaded,
-        records: records,
-        stats: SessionHistoryStats.compute(records),
-        todayFocusedDuration: totalFocusedDurationOn(records, _now()),
+
+    result.fold(
+      (records) => emit(
+        SessionHistoryState(
+          status: SessionHistoryStatus.loaded,
+          records: records,
+          stats: SessionHistoryStats.compute(records),
+          todayFocusedDuration: totalFocusedDurationOn(records, _now()),
+        ),
+      ),
+      // A failure is shown as a failure. An empty list would look like the
+      // user's sessions were lost.
+      (failure) => emit(
+        const SessionHistoryState(status: SessionHistoryStatus.failed),
       ),
     );
   }

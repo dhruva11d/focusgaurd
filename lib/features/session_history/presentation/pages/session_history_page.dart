@@ -48,6 +48,34 @@ class SessionHistoryPage extends StatelessWidget {
                 if (state.status == SessionHistoryStatus.loading) {
                   return const SizedBox.shrink();
                 }
+                if (state.status == SessionHistoryStatus.failed) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.xl),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            "Couldn't load your session history.",
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            'Check your connection and try again.',
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                          const SizedBox(height: AppSpacing.xl),
+                          PrimaryActionButton(
+                            label: 'Try again',
+                            onPressed: () =>
+                                context.read<SessionHistoryCubit>().load(),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }
                 if (state.records.isEmpty) {
                   return Center(
                     child: Padding(

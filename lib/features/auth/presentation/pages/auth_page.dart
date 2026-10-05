@@ -88,7 +88,14 @@ class _AuthPageState extends State<AuthPage> {
     super.dispose();
   }
 
+  /// A password sign-in reaches this twice: once from the form and once from
+  /// the auth stream, which also reports password sign-ins. Only the first
+  /// call should register the device and navigate.
+  bool _completing = false;
+
   Future<void> _completeSignIn() async {
+    if (_completing) return;
+    _completing = true;
     unawaited(widget.pushRepository.registerDevice());
     final location = await startLocationAfterSignIn(widget.settingsRepository);
     if (mounted) context.go(location);

@@ -92,6 +92,7 @@ void main() {
 
   testWidgets('tapping Create a room navigates to the Create Room screen', (tester) async {
     await tester.pumpWidget(harness());
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Create a room'));
     await tester.pumpAndSettle();

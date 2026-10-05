@@ -3,7 +3,7 @@ import 'package:equatable/equatable.dart';
 import '../../domain/entities/session_history_stats.dart';
 import '../../domain/entities/session_record.dart';
 
-enum SessionHistoryStatus { loading, loaded }
+enum SessionHistoryStatus { loading, loaded, failed }
 
 class SessionHistoryState extends Equatable {
   const SessionHistoryState({

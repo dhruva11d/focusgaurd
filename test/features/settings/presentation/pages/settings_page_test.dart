@@ -35,7 +35,7 @@ void main() {
     await tester.pumpWidget(harness());
     await tester.pump();
 
-    await tester.scrollUntilVisible(find.text('About'), 300, scrollable: find.byType(Scrollable));
+    await tester.scrollUntilVisible(find.text('FocusGuard'), 300, scrollable: find.byType(Scrollable));
 
     expect(find.text('About'), findsOneWidget);
     expect(find.text('FocusGuard'), findsOneWidget);

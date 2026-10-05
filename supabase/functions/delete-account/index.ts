@@ -30,24 +30,27 @@ Deno.serve(async (req) => {
   }
   const uid = userData.user.id;
 
+  // Order matters. The account is banned last, so a failure part-way leaves
+  // it signed in and able to retry, instead of banned with nothing left to
+  // finish the job. Every step is safe to run again.
   const steps = [
-    () => admin.auth.admin.updateUserById(uid, { ban_duration: "876000h" }),
-    () => admin.from("rooms").update({ status: "closed" }).eq("host_id", uid),
-    () => admin.from("room_members").delete().eq("user_id", uid),
-    () => admin.from("participant_sessions").delete().eq("user_id", uid),
-    () => admin.from("device_tokens").delete().eq("user_id", uid),
+    // Marks the deletion. Keeps the original timestamp on a retry.
     () =>
       admin
         .from("profiles")
         .update({ deleted_at: new Date().toISOString() })
-        .eq("id", uid),
+        .eq("id", uid)
+        .is("deleted_at", null),
+    () => admin.from("rooms").update({ status: "closed" }).eq("host_id", uid),
+    () => admin.from("room_members").delete().eq("user_id", uid),
+    () => admin.from("participant_sessions").delete().eq("user_id", uid),
+    () => admin.from("device_tokens").delete().eq("user_id", uid),
+    () => admin.auth.admin.updateUserById(uid, { ban_duration: "876000h" }),
   ];
 
   for (const step of steps) {
     const { error } = await step();
     if (error) {
-      // Stop on the first failure: a half-finished deletion must not look
-      // complete. The user can simply try again.
       return json({ error: `deletion failed: ${error.message}` }, 500);
     }
   }

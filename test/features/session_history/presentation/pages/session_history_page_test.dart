@@ -43,6 +43,7 @@ void main() {
         supabaseKey: '',
       ),
     );
+    useHistory(FakeSessionHistoryRepository());
 
     await tester.pumpWidget(
       MaterialApp(theme: AppTheme.dark(), home: const SessionHistoryPage()),

@@ -6,8 +6,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:untitled5/app/app.dart';
 import 'package:untitled5/app/config/environment.dart';
 import 'package:untitled5/app/di/injector.dart';
-import '../pump_helpers.dart';
+import 'package:untitled5/features/session_history/domain/repositories/session_history_repository.dart';
 import 'package:untitled5/design/floating_pill_nav.dart';
+import '../features/session_history/fake_session_history_repository.dart';
+import '../pump_helpers.dart';
 
 void main() {
   setUp(() {
@@ -22,6 +24,11 @@ void main() {
         supabaseUrl: '',
         supabaseKey: '',
       ),
+    );
+    // Server-backed history would start Supabase's timers in a widget test.
+    sl.unregister<SessionHistoryRepository>();
+    sl.registerLazySingleton<SessionHistoryRepository>(
+      FakeSessionHistoryRepository.new,
     );
   });
 

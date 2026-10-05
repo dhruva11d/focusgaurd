@@ -68,14 +68,14 @@ void main() {
       expect(cubit.state.todayFocusedDuration, const Duration(minutes: 15));
     });
 
-    test('a repository failure still reaches loaded status with an empty history, not stuck loading', () async {
-      final repository = FakeSessionHistoryRepository()..errorToThrowOnGetAll = Exception('storage unavailable');
+    test('a repository failure reaches failed status, not an empty history', () async {
+      final repository = FakeSessionHistoryRepository()..errorToThrowOnGetAll = Exception('server unreachable');
       final cubit = SessionHistoryCubit(repository);
       addTearDown(cubit.close);
 
       await Future<void>.delayed(Duration.zero);
 
-      expect(cubit.state.status, SessionHistoryStatus.loaded);
+      expect(cubit.state.status, SessionHistoryStatus.failed);
       expect(cubit.state.records, isEmpty);
     });
 

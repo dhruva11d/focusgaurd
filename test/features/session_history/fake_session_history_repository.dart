@@ -1,3 +1,5 @@
+import 'package:untitled5/core/error/app_failure.dart';
+import 'package:untitled5/core/error/result.dart';
 import 'package:untitled5/features/session_history/domain/entities/session_record.dart';
 import 'package:untitled5/features/session_history/domain/repositories/session_history_repository.dart';
 
@@ -5,16 +7,20 @@ import 'package:untitled5/features/session_history/domain/repositories/session_h
 /// in-memory list rather than real storage.
 class FakeSessionHistoryRepository implements SessionHistoryRepository {
   final List<SessionRecord> stored = [];
+
+  /// When set, [getAll] fails the way an unreachable server would.
   Object? errorToThrowOnGetAll;
 
   @override
   Future<void> record(SessionRecord record) async => stored.add(record);
 
   @override
-  Future<List<SessionRecord>> getAll() async {
+  Future<Result<List<SessionRecord>>> getAll() async {
     final error = errorToThrowOnGetAll;
-    if (error != null) throw error;
-    return List.unmodifiable(stored);
+    if (error != null) {
+      return Result.failure(NetworkFailure('$error'));
+    }
+    return Result.success(List.unmodifiable(stored));
   }
 
   @override

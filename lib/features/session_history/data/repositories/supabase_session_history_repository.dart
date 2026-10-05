@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/error/app_failure.dart';
+import '../../../../core/error/result.dart';
 import '../../../community/data/supabase_client_provider.dart';
 import '../../domain/entities/session_outcome.dart';
 import '../../domain/entities/session_record.dart';
@@ -97,17 +99,19 @@ class SupabaseSessionHistoryRepository implements SessionHistoryRepository {
   }
 
   @override
-  Future<List<SessionRecord>> getAll() async {
+  Future<Result<List<SessionRecord>>> getAll() async {
     try {
       final client = await _clientProvider.client();
       final rows = await client
           .from('personal_sessions')
           .select()
           .order('started_at', ascending: true);
-      return [for (final row in rows) _fromRow(row)];
+      return Result.success([for (final row in rows) _fromRow(row)]);
     } catch (e) {
       debugPrint('[History] could not load sessions: $e');
-      return const [];
+      return Result.failure(
+        NetworkFailure('Could not load your session history: $e'),
+      );
     }
   }
 

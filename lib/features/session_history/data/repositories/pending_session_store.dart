@@ -25,10 +25,48 @@ class PendingSession {
   final SessionRecord record;
 }
 
-/// Device-local outbox for finished sessions. Stored as one JSON list, the
-/// same pattern the old on-device history used.
+/// Device-local outbox for finished sessions. Stored as one JSON list.
+///
+/// Every operation is a read-modify-write of that whole list, so operations
+/// run one at a time through [_serialized]. Otherwise an add and a remove
+/// that overlap could each read the same list and the later write would
+/// silently drop the other's change.
 class PendingSessionStore {
-  Future<List<PendingSession>> load() async {
+  Future<void> _queue = Future.value();
+
+  Future<List<PendingSession>> load() => _serialized(_readAll);
+
+  /// Appends [session], dropping the oldest entries once the cap is hit.
+  Future<void> add(PendingSession session) => _serialized(() async {
+    final current = await _readAll();
+    final updated = [...current, session];
+    final capped = updated.length > maxPendingSessions
+        ? updated.sublist(updated.length - maxPendingSessions)
+        : updated;
+    await _writeAll(capped);
+  });
+
+  Future<void> remove(String clientId) => _serialized(() async {
+    final current = await _readAll();
+    await _writeAll([
+      for (final s in current)
+        if (s.clientId != clientId) s,
+    ]);
+  });
+
+  Future<void> clear() => _serialized(() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_storageKey);
+  });
+
+  Future<T> _serialized<T>(Future<T> Function() action) {
+    final run = _queue.then((_) => action());
+    // Later operations wait for this one whether it succeeded or failed.
+    _queue = run.then<void>((_) {}, onError: (_) {});
+    return run;
+  }
+
+  Future<List<PendingSession>> _readAll() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_storageKey);
     if (raw == null) return const [];
@@ -43,30 +81,7 @@ class PendingSessionStore {
     }
   }
 
-  /// Appends [session], dropping the oldest entries once the cap is hit.
-  Future<void> add(PendingSession session) async {
-    final current = await load();
-    final updated = [...current, session];
-    final capped = updated.length > maxPendingSessions
-        ? updated.sublist(updated.length - maxPendingSessions)
-        : updated;
-    await _save(capped);
-  }
-
-  Future<void> remove(String clientId) async {
-    final current = await load();
-    await _save([
-      for (final s in current)
-        if (s.clientId != clientId) s,
-    ]);
-  }
-
-  Future<void> clear() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_storageKey);
-  }
-
-  Future<void> _save(List<PendingSession> sessions) async {
+  Future<void> _writeAll(List<PendingSession> sessions) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
       _storageKey,

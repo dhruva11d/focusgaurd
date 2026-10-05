@@ -228,6 +228,16 @@ class _RecentSessionsList extends StatelessWidget {
     if (state.status == SessionHistoryStatus.loading) {
       return const SizedBox.shrink();
     }
+    if (state.status == SessionHistoryStatus.failed) {
+      return Center(
+        child: Text(
+          "Couldn't load recent sessions",
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: context.palette.onSurfaceMuted,
+          ),
+        ),
+      );
+    }
     if (state.records.isEmpty) {
       return Center(
         child: SingleChildScrollView(

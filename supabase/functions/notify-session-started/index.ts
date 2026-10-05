@@ -74,10 +74,13 @@ Deno.serve(async (req) => {
     // FCM says this token is dead (app uninstalled, token rotated) — drop it
     // so we stop trying.
     if (body.includes("UNREGISTERED") || body.includes("INVALID_ARGUMENT")) {
-      await fetch(`${SUPABASE_URL}/rest/v1/device_tokens?token=eq.${token}`, {
-        method: "DELETE",
-        headers: restHeaders(),
-      });
+      await fetch(
+        `${SUPABASE_URL}/rest/v1/device_tokens?token=eq.${encodeURIComponent(token)}`,
+        {
+          method: "DELETE",
+          headers: restHeaders(),
+        },
+      );
     }
   }
 
