@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "348557018758",
+    "project_id": "guard-40edf",
+    "storage_bucket": "guard-40edf.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:348557018758:android:44c0fa6c005613f5377307",
+        "android_client_info": {
+          "package_name": "com.dhruva.focusguard"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyChwdt_fErCwfP8_fj5p5-e37BEPlFzK_w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

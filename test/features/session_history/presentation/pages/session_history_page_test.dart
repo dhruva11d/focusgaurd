@@ -5,10 +5,12 @@ import 'package:untitled5/app/config/environment.dart';
 import 'package:untitled5/app/di/injector.dart';
 import 'package:untitled5/app/theme/app_theme.dart';
 import 'package:untitled5/features/session_history/data/config/session_history_config.dart';
-import 'package:untitled5/features/session_history/data/repositories/shared_preferences_session_history_repository.dart';
 import 'package:untitled5/features/session_history/domain/entities/session_outcome.dart';
 import 'package:untitled5/features/session_history/domain/entities/session_record.dart';
+import 'package:untitled5/features/session_history/domain/repositories/session_history_repository.dart';
 import 'package:untitled5/features/session_history/presentation/pages/session_history_page.dart';
+
+import '../../fake_session_history_repository.dart';
 
 /// The History list is lazy and the week chart + pills sit above the
 /// all-time stats, so a tall surface keeps everything built.
@@ -16,6 +18,13 @@ void useTallSurface(WidgetTester tester) {
   tester.view.physicalSize = const Size(800, 3000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+}
+
+/// Swaps the DI-registered (server-backed) history repository for [repository]
+/// after `configureDependencies`, so seeded records are what the page reads.
+void useHistory(SessionHistoryRepository repository) {
+  sl.unregister<SessionHistoryRepository>();
+  sl.registerLazySingleton<SessionHistoryRepository>(() => repository);
 }
 
 void main() {
@@ -51,7 +60,7 @@ void main() {
   ) async {
     useTallSurface(tester);
     SharedPreferences.setMockInitialValues({});
-    final seedRepository = SharedPreferencesSessionHistoryRepository();
+    final seedRepository = FakeSessionHistoryRepository();
     await seedRepository.record(
       SessionRecord(
         startedAt: DateTime(2026, 1, 1, 9),
@@ -81,6 +90,8 @@ void main() {
       ),
     );
 
+    useHistory(seedRepository);
+
     await tester.pumpWidget(
       MaterialApp(theme: AppTheme.dark(), home: const SessionHistoryPage()),
     );
@@ -105,7 +116,7 @@ void main() {
   ) async {
     useTallSurface(tester);
     SharedPreferences.setMockInitialValues({});
-    final seedRepository = SharedPreferencesSessionHistoryRepository();
+    final seedRepository = FakeSessionHistoryRepository();
     await seedRepository.record(
       SessionRecord(
         startedAt: DateTime.now(),
@@ -133,6 +144,8 @@ void main() {
         supabaseKey: '',
       ),
     );
+
+    useHistory(seedRepository);
 
     await tester.pumpWidget(
       MaterialApp(theme: AppTheme.dark(), home: const SessionHistoryPage()),
@@ -163,7 +176,7 @@ void main() {
     (tester) async {
       useTallSurface(tester);
       SharedPreferences.setMockInitialValues({});
-      final seedRepository = SharedPreferencesSessionHistoryRepository();
+      final seedRepository = FakeSessionHistoryRepository();
       for (var i = 0; i < SessionHistoryConfig.maxStoredRecords; i++) {
         await seedRepository.record(
           SessionRecord(
@@ -186,6 +199,8 @@ void main() {
           supabaseKey: '',
         ),
       );
+
+      useHistory(seedRepository);
 
       await tester.pumpWidget(
         MaterialApp(theme: AppTheme.dark(), home: const SessionHistoryPage()),

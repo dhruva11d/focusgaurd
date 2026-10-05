@@ -1,6 +1,11 @@
 /// Route paths/names as typed constants so screens never hand-type a path
 /// string when navigating.
 abstract final class AppRoutes {
+  /// Sign in or create an account. Every launch with no signed-in account
+  /// lands here first, before onboarding or any mode.
+  static const String auth = '/auth';
+  static const String authName = 'auth';
+
   static const String onboarding = '/onboarding';
   static const String onboardingName = 'onboarding';
 

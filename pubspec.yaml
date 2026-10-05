@@ -44,6 +44,8 @@ dependencies:
   audioplayers: ^6.6.0
   google_fonts: ^6.3.2
   supabase_flutter: ^2.15.4
+  firebase_core: ^4.15.0
+  firebase_messaging: ^16.7.0
 
 dev_dependencies:
   flutter_test:

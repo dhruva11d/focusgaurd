@@ -3,16 +3,27 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:untitled5/app/router/app_routes.dart';
 import 'package:untitled5/app/theme/app_theme.dart';
+import 'package:untitled5/core/error/result.dart';
+import 'package:untitled5/features/auth/domain/entities/account.dart';
 import 'package:untitled5/features/community/presentation/pages/community_home_page.dart';
 import 'package:untitled5/features/mode_selection/domain/entities/focus_mode.dart';
 
+import '../../../auth/fake_auth_repository.dart';
 import '../../../settings/fake_settings_repository.dart';
+import '../../fake_room_repository.dart';
 
 void main() {
   late FakeSettingsRepository settingsRepository;
+  late FakeAuthRepository authRepository;
+  late FakeRoomRepository roomRepository;
+
+  const host = Account(id: 'host-1', displayName: 'Host', role: AccountRole.host);
+  const member = Account(id: 'member-1', displayName: 'Member', role: AccountRole.general);
 
   setUp(() {
     settingsRepository = FakeSettingsRepository();
+    authRepository = FakeAuthRepository(account: host);
+    roomRepository = FakeRoomRepository();
   });
 
   Widget harness() {
@@ -22,7 +33,11 @@ void main() {
         GoRoute(
           path: AppRoutes.community,
           name: AppRoutes.communityName,
-          builder: (_, _) => CommunityHomePage(settingsRepository: settingsRepository),
+          builder: (_, _) => CommunityHomePage(
+            settingsRepository: settingsRepository,
+            authRepository: authRepository,
+            roomRepository: roomRepository,
+          ),
         ),
         GoRoute(
           path: AppRoutes.createRoom,
@@ -49,11 +64,30 @@ void main() {
     return MaterialApp.router(theme: AppTheme.dark(), routerConfig: router);
   }
 
-  testWidgets('shows Create a room and Join a room options', (tester) async {
+  testWidgets('a host sees Create a room and Join a room options', (tester) async {
     await tester.pumpWidget(harness());
+    await tester.pumpAndSettle();
 
     expect(find.text('Create a room'), findsOneWidget);
     expect(find.text('Join a room'), findsOneWidget);
+  });
+
+  testWidgets('a general user sees Join a room but not Create a room', (tester) async {
+    authRepository.account = member;
+    await tester.pumpWidget(harness());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Create a room'), findsNothing);
+    expect(find.text('Join a room'), findsOneWidget);
+  });
+
+  testWidgets('lists the rooms the user belongs to', (tester) async {
+    roomRepository.listMyRoomsResult = () => Result.success([fakeRoom(name: 'Study Crew')]);
+    await tester.pumpWidget(harness());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Your rooms'), findsOneWidget);
+    expect(find.text('Study Crew'), findsOneWidget);
   });
 
   testWidgets('tapping Create a room navigates to the Create Room screen', (tester) async {

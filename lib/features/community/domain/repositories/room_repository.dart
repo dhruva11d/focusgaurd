@@ -21,6 +21,12 @@ abstract class RoomRepository {
   /// to a joining participant, which is the honest answer either way.
   Future<Result<Room>> findOpenRoomByCode(String code);
 
+  /// Every room the signed-in account hosts or belongs to, newest first.
+  /// Row-level security does the filtering — no caller can list rooms they
+  /// have no membership in. Membership is granted once, by joining with the
+  /// room code; after that the room stays here without a code.
+  Future<Result<List<Room>>> listMyRooms();
+
   /// Adds [userId] to [roomId] as a participant.
   Future<Result<void>> joinRoom({
     required String roomId,

@@ -10,33 +10,94 @@ import '../../../../design/ambient_background.dart';
 import '../../../../design/fade_slide_in.dart';
 import '../../../../design/glow_action_tile.dart';
 import '../../../../design/hairline.dart';
+import '../../../../design/section_label.dart';
 import '../../../../design/vuesax_icons.dart';
-import '../../../settings/domain/repositories/settings_repository.dart';
+import '../../../auth/domain/entities/account.dart';
+import '../../../auth/domain/repositories/auth_repository.dart';
 import '../../../mode_selection/domain/entities/focus_mode.dart';
+import '../../../settings/domain/repositories/settings_repository.dart';
+import '../../domain/entities/room.dart';
+import '../../domain/repositories/room_repository.dart';
+import '../waiting_room_args.dart';
 
-/// Community Mode's home — the fork between creating and joining a room
-/// (spec Part 4/37). Phase 3: pure navigation, no Supabase calls happen
-/// here or on the screens it leads to yet (spec Part 45: "No live
-/// synchronization yet").
-///
-/// [settingsRepository] defaults to the DI-registered singleton — same
-/// constructor-injection-with-`sl`-fallback pattern used throughout this
-/// project.
-class CommunityHomePage extends StatelessWidget {
-  CommunityHomePage({super.key, SettingsRepository? settingsRepository})
-    : settingsRepository = settingsRepository ?? sl<SettingsRepository>();
+const _fallbackDurationSeconds = 25 * 60;
 
+/// Community Mode's home. Only a Host sees "Create a room"; everyone sees
+/// the rooms they belong to. Opening one of those rooms needs no code —
+/// membership was granted once, at the first join.
+class CommunityHomePage extends StatefulWidget {
+  CommunityHomePage({
+    super.key,
+    AuthRepository? authRepository,
+    RoomRepository? roomRepository,
+    SettingsRepository? settingsRepository,
+  }) : authRepository = authRepository ?? sl<AuthRepository>(),
+       roomRepository = roomRepository ?? sl<RoomRepository>(),
+       settingsRepository = settingsRepository ?? sl<SettingsRepository>();
+
+  final AuthRepository authRepository;
+  final RoomRepository roomRepository;
   final SettingsRepository settingsRepository;
 
-  Future<void> _switchToPersonal(BuildContext context) async {
-    await settingsRepository.setLastFocusMode(FocusMode.personal);
-    if (!context.mounted) return;
+  @override
+  State<CommunityHomePage> createState() => _CommunityHomePageState();
+}
+
+class _CommunityHomePageState extends State<CommunityHomePage> {
+  Account? _account;
+  List<Room>? _rooms;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final accountResult = await widget.authRepository.currentAccount();
+    final account = accountResult.fold((account) => account, (_) => null);
+    final roomsResult = await widget.roomRepository.listMyRooms();
+    if (!mounted) return;
+    setState(() {
+      _account = account;
+      roomsResult.fold(
+        (rooms) => _rooms = rooms,
+        (failure) => _error = failure.message,
+      );
+    });
+  }
+
+  Future<void> _openRoom(Room room) async {
+    final account = _account;
+    if (account == null) return;
+    final isHost = room.hostId == account.id;
+    final defaultDuration = await widget.settingsRepository
+        .getDefaultFocusDuration();
+    if (!mounted) return;
+    context.pushNamed(
+      AppRoutes.waitingRoomName,
+      extra: WaitingRoomArgs(
+        room: room,
+        currentUserId: account.id,
+        hostDurationSeconds: isHost
+            ? (defaultDuration?.inSeconds ?? _fallbackDurationSeconds)
+            : null,
+      ),
+    );
+  }
+
+  Future<void> _switchToPersonal() async {
+    await widget.settingsRepository.setLastFocusMode(FocusMode.personal);
+    if (!mounted) return;
     context.goNamed(AppRoutes.homeName);
   }
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final isHost = _account?.role == AccountRole.host;
+
     return AmbientBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -46,38 +107,31 @@ class CommunityHomePage extends StatelessWidget {
             IconButton(
               icon: const Icon(Icons.person_outline),
               tooltip: 'Switch to Personal',
-              onPressed: () => _switchToPersonal(context),
+              onPressed: _switchToPersonal,
             ),
           ],
         ),
         body: SafeArea(
-          child: Padding(
+          child: ListView(
             padding: const EdgeInsets.all(AppSpacing.xl),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                FadeSlideIn(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        'Focus together.',
-                        style: Theme.of(context).textTheme.headlineSmall,
+            children: [
+              FadeSlideIn(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Focus together.',
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      'Share a room, stay accountable.',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: palette.onSurfaceMuted,
                       ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        'Share a room, stay accountable.',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: palette.onSurfaceMuted,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.xl),
-                      // Create > Join > History is a hierarchy, not three
-                      // equal choices (doc §25.20-21: "they don't need
-                      // equal visual weight... avoid three giant cards").
-                      // Only the primary action gets the glowing tile
-                      // treatment; Join and History are quieter rows below
-                      // it.
+                    ),
+                    const SizedBox(height: AppSpacing.xl),
+                    if (isHost)
                       GlowActionTile(
                         icon: Icons.add_circle_outline,
                         title: 'Create a room',
@@ -86,34 +140,70 @@ class CommunityHomePage extends StatelessWidget {
                         onTap: () =>
                             context.pushNamed(AppRoutes.createRoomName),
                       ),
-                    ],
-                  ),
+                  ],
                 ),
-                const SizedBox(height: AppSpacing.xl),
-                _QuietActionRow(
-                  icon: Icons.qr_code_2_outlined,
-                  title: 'Join a room',
-                  subtitle: 'Enter a room with a 6-digit code.',
-                  onTap: () => context.pushNamed(AppRoutes.joinRoomName),
+              ),
+              if (isHost) const SizedBox(height: AppSpacing.xl),
+              _QuietActionRow(
+                icon: Icons.qr_code_2_outlined,
+                title: 'Join a room',
+                subtitle: 'Enter a room code once to become a member.',
+                onTap: () => context.pushNamed(AppRoutes.joinRoomName),
+              ),
+              const Hairline(),
+              _QuietActionRow(
+                leading: (color) => ImageIcon(
+                  const AssetImage(VuesaxIcons.clock),
+                  size: 22,
+                  color: color,
                 ),
-                const Hairline(),
-                _QuietActionRow(
-                  leading: (color) => ImageIcon(
-                    const AssetImage(VuesaxIcons.clock),
-                    size: 22,
-                    color: color,
-                  ),
-                  title: 'History',
-                  subtitle: 'Your past community sessions.',
-                  onTap: () =>
-                      context.pushNamed(AppRoutes.communityHistoryName),
-                ),
-                const Hairline(),
-              ],
-            ),
+                title: 'History',
+                subtitle: 'Your past community sessions.',
+                onTap: () => context.pushNamed(AppRoutes.communityHistoryName),
+              ),
+              const Hairline(),
+              const SizedBox(height: AppSpacing.xl),
+              const SectionLabel('Your rooms'),
+              const SizedBox(height: AppSpacing.sm),
+              _buildRooms(palette),
+            ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildRooms(AppPalette palette) {
+    final error = _error;
+    if (error != null) {
+      return Text(error, style: TextStyle(color: palette.violation));
+    }
+    final rooms = _rooms;
+    if (rooms == null) {
+      return const SizedBox.shrink();
+    }
+    if (rooms.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        child: Text(
+          'No rooms yet. Join one with a code, or host your own.',
+          style: TextStyle(color: palette.onSurfaceMuted),
+        ),
+      );
+    }
+    final myId = _account?.id;
+    return Column(
+      children: [
+        for (final room in rooms) ...[
+          _QuietActionRow(
+            icon: Icons.groups_2_outlined,
+            title: room.name,
+            subtitle: room.hostId == myId ? 'You host this room' : 'Member',
+            onTap: () => _openRoom(room),
+          ),
+          const Hairline(),
+        ],
+      ],
     );
   }
 }

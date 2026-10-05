@@ -105,6 +105,24 @@ class SupabaseRoomRepository implements RoomRepository {
   }
 
   @override
+  Future<Result<List<Room>>> listMyRooms() async {
+    try {
+      final client = await _clientProvider.client();
+      final rows = await client
+          .from('rooms')
+          .select()
+          .order('created_at', ascending: false);
+      return Result.success([for (final row in rows) _roomFromRow(row)]);
+    } on PostgrestException catch (e) {
+      return _fail(
+        UnexpectedFailure('Could not load your rooms: ${e.message} (code: ${e.code})'),
+      );
+    } catch (e) {
+      return _fail(NetworkFailure('Could not reach the server: $e'));
+    }
+  }
+
+  @override
   Future<Result<void>> joinRoom({
     required String roomId,
     required String userId,

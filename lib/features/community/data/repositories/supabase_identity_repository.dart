@@ -16,15 +16,9 @@ class SupabaseIdentityRepository implements IdentityRepository {
     try {
       final client = await _clientProvider.client();
 
-      var user = client.auth.currentUser;
+      final user = client.auth.currentUser;
       if (user == null) {
-        final response = await client.auth.signInAnonymously();
-        user = response.user;
-      }
-      if (user == null) {
-        return _fail(
-          const UnexpectedFailure('Anonymous sign-in returned no user'),
-        );
+        return _fail(const UnexpectedFailure('Sign in to use Community Mode'));
       }
 
       // Only `id`/`display_name` are in the payload, so `created_at` (which
@@ -36,8 +30,6 @@ class SupabaseIdentityRepository implements IdentityRepository {
       });
 
       return Result.success(user.id);
-    } on AuthException catch (e) {
-      return _fail(UnexpectedFailure('Anonymous sign-in failed: ${e.message}'));
     } on PostgrestException catch (e) {
       return _fail(
         UnexpectedFailure(

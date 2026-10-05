@@ -4,6 +4,10 @@ import '../../features/alarm/data/repositories/asset_alarm_player.dart';
 import '../../features/alarm/domain/repositories/alarm_player.dart';
 import '../../features/alarm/presentation/cubit/alarm_cubit.dart';
 import '../../features/background_execution/data/repositories/native_foreground_service_controller.dart';
+import '../../features/auth/data/supabase_auth_repository.dart';
+import '../../features/auth/domain/repositories/auth_repository.dart';
+import '../../features/push/data/repositories/firebase_push_repository.dart';
+import '../../features/push/domain/repositories/push_repository.dart';
 import '../../features/background_execution/domain/repositories/foreground_service_controller.dart';
 import '../../features/call_state/data/repositories/telephony_call_state_repository.dart';
 import '../../features/call_state/domain/repositories/call_state_repository.dart';
@@ -24,7 +28,7 @@ import '../../features/notification_policy/domain/repositories/notification_poli
 import '../../features/notification_policy/presentation/cubit/notification_policy_cubit.dart';
 import '../../features/physical_state/data/repositories/motion_backed_physical_state_repository.dart';
 import '../../features/physical_state/domain/repositories/physical_state_repository.dart';
-import '../../features/session_history/data/repositories/shared_preferences_session_history_repository.dart';
+import '../../features/session_history/data/repositories/supabase_session_history_repository.dart';
 import '../../features/session_history/domain/repositories/session_history_repository.dart';
 import '../../features/session_history/domain/services/session_history_recorder.dart';
 import '../../features/session_history/presentation/cubit/session_history_cubit.dart';
@@ -108,7 +112,7 @@ void configureDependencies(Environment environment) {
   );
 
   sl.registerLazySingleton<SessionHistoryRepository>(
-    SharedPreferencesSessionHistoryRepository.new,
+    () => SupabaseSessionHistoryRepository(sl<SupabaseClientProvider>()),
   );
   sl.registerSingleton<SessionHistoryRecorder>(
     SessionHistoryRecorder(
@@ -140,6 +144,15 @@ void configureDependencies(Environment environment) {
   // (see `SupabaseClientProvider`'s doc comment).
   sl.registerLazySingleton<SupabaseClientProvider>(
     () => SupabaseClientProvider(sl<Environment>()),
+  );
+  sl.registerLazySingleton<PushRepository>(
+    () => FirebasePushRepository(sl<SupabaseClientProvider>()),
+  );
+  sl.registerLazySingleton<AuthRepository>(
+    () => SupabaseAuthRepository(
+      sl<SupabaseClientProvider>(),
+      sl<PushRepository>(),
+    ),
   );
   sl.registerLazySingleton<IdentityRepository>(
     () => SupabaseIdentityRepository(sl<SupabaseClientProvider>()),

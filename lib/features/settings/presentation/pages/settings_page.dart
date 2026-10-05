@@ -12,6 +12,7 @@ import '../../../../design/duration_picker.dart';
 import '../../../../design/hairline.dart';
 import '../../../../design/section_label.dart';
 import '../../../../design/vuesax_icons.dart';
+import '../../../auth/domain/repositories/auth_repository.dart';
 import '../../../notification_policy/domain/entities/interruption_filter_capability.dart';
 import '../../../notification_policy/domain/repositories/notification_policy_repository.dart';
 import '../../domain/repositories/settings_repository.dart';
@@ -42,12 +43,26 @@ class SettingsPage extends StatelessWidget {
     super.key,
     NotificationPolicyRepository? notificationPolicyRepository,
     SettingsRepository? settingsRepository,
+    AuthRepository? authRepository,
   }) : notificationPolicyRepository =
            notificationPolicyRepository ?? sl<NotificationPolicyRepository>(),
-       settingsRepository = settingsRepository ?? sl<SettingsRepository>();
+       settingsRepository = settingsRepository ?? sl<SettingsRepository>(),
+       authRepository = authRepository ?? sl<AuthRepository>();
 
   final NotificationPolicyRepository notificationPolicyRepository;
   final SettingsRepository settingsRepository;
+  final AuthRepository authRepository;
+
+  Future<void> _signOut(BuildContext context) async {
+    final result = await authRepository.signOut();
+    if (!context.mounted) return;
+    result.fold(
+      (_) => context.go(AppRoutes.auth),
+      (failure) => ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(failure.message)),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -102,6 +117,16 @@ class SettingsPage extends StatelessWidget {
                 ),
                 const Hairline(),
               ],
+              const SizedBox(height: AppSpacing.xl),
+              const SectionLabel('Account'),
+              const SizedBox(height: AppSpacing.sm),
+              _SettingsRow(
+                icon: Icons.logout,
+                title: 'Sign out',
+                subtitle: 'You will need to sign in again to use the app',
+                onTap: () => _signOut(context),
+              ),
+              const Hairline(),
               const SizedBox(height: AppSpacing.xl),
               const SectionLabel('About'),
               const SizedBox(height: AppSpacing.sm),

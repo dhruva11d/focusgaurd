@@ -13,6 +13,7 @@ class FakeRoomRepository implements RoomRepository {
   Result<Room> Function(String code)? findOpenRoomByCodeResult;
   Result<void> Function({required String roomId, required String userId})? joinRoomResult;
   Result<List<RoomParticipant>> Function(String roomId)? getRosterResult;
+  Result<List<Room>> Function()? listMyRoomsResult;
 
   String? lastCreatedRoomHostId;
   String? lastJoinedRoomId;
@@ -23,6 +24,11 @@ class FakeRoomRepository implements RoomRepository {
     lastCreatedRoomHostId = hostUserId;
     return createRoomResult?.call(name: name, hostUserId: hostUserId) ??
         Result.success(fakeRoom(name: name, hostId: hostUserId));
+  }
+
+  @override
+  Future<Result<List<Room>>> listMyRooms() async {
+    return listMyRoomsResult?.call() ?? const Result.success([]);
   }
 
   @override

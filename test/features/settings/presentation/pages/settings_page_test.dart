@@ -6,6 +6,7 @@ import 'package:untitled5/app/theme/app_theme.dart';
 import 'package:untitled5/features/notification_policy/domain/entities/interruption_filter_capability.dart';
 import 'package:untitled5/features/settings/presentation/pages/settings_page.dart';
 
+import '../../../auth/fake_auth_repository.dart';
 import '../../../notification_policy/fake_notification_policy_repository.dart';
 import '../../fake_settings_repository.dart';
 import '../../../../duration_picker_finders.dart';
@@ -25,6 +26,7 @@ void main() {
       home: SettingsPage(
         settingsRepository: settingsRepository,
         notificationPolicyRepository: policyRepository,
+        authRepository: FakeAuthRepository(),
       ),
     );
   }
@@ -46,7 +48,7 @@ void main() {
         GoRoute(
           path: AppRoutes.settings,
           name: AppRoutes.settingsName,
-          builder: (_, _) => SettingsPage(settingsRepository: settingsRepository, notificationPolicyRepository: policyRepository),
+          builder: (_, _) => SettingsPage(settingsRepository: settingsRepository, notificationPolicyRepository: policyRepository, authRepository: FakeAuthRepository()),
         ),
         GoRoute(
           path: AppRoutes.modeSelection,

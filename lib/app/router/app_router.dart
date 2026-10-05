@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 
 import '../shell/main_shell.dart';
+import '../../features/auth/presentation/pages/auth_page.dart';
 import '../../features/focus_session/presentation/pages/focus_session_page.dart';
 import '../../features/focus_session/presentation/pages/session_setup_page.dart';
 import '../../features/community/presentation/community_session_args.dart';
@@ -37,6 +38,11 @@ GoRouter buildAppRouter({String initialLocation = AppRoutes.home}) {
   return GoRouter(
     initialLocation: initialLocation,
     routes: [
+      GoRoute(
+        path: AppRoutes.auth,
+        name: AppRoutes.authName,
+        builder: (context, state) => AuthPage(),
+      ),
       GoRoute(
         path: AppRoutes.onboarding,
         name: AppRoutes.onboardingName,
