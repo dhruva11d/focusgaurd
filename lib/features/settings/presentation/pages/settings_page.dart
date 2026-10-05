@@ -64,6 +64,40 @@ class SettingsPage extends StatelessWidget {
     );
   }
 
+  Future<void> _confirmDeleteAccount(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete account?'),
+        content: const Text(
+          'Your account is disabled immediately and permanently deleted after '
+          '6 hours. Rooms you host will close, and you will be removed from '
+          'every room and shared session list.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+
+    final result = await authRepository.deleteAccount();
+    if (!context.mounted) return;
+    result.fold(
+      (_) => context.go(AppRoutes.auth),
+      (failure) => ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(failure.message)),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return AmbientBackground(
@@ -125,6 +159,13 @@ class SettingsPage extends StatelessWidget {
                 title: 'Sign out',
                 subtitle: 'You will need to sign in again to use the app',
                 onTap: () => _signOut(context),
+              ),
+              const Hairline(),
+              _SettingsRow(
+                icon: Icons.delete_outline,
+                title: 'Delete account',
+                subtitle: 'Permanently removes your account and data',
+                onTap: () => _confirmDeleteAccount(context),
               ),
               const Hairline(),
               const SizedBox(height: AppSpacing.xl),

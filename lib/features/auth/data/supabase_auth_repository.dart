@@ -131,6 +131,25 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<Result<void>> deleteAccount() async {
+    try {
+      final client = await _clientProvider.client();
+      final response = await client.functions.invoke('delete-account');
+      if (response.status != 200) {
+        return _fail(
+          UnexpectedFailure('Could not delete your account (status ${response.status}).'),
+        );
+      }
+      await _pushRepository.unregisterDevice();
+      await _pendingSessions.clear();
+      await client.auth.signOut();
+      return const Result.success(null);
+    } catch (e) {
+      return _fail(NetworkFailure('Could not reach the server: $e'));
+    }
+  }
+
+  @override
   Future<Result<void>> signOut() async {
     try {
       // Best effort: a failed unregister must not leave the user signed in.
@@ -175,6 +194,7 @@ class SupabaseAuthRepository implements AuthRepository {
       'over_request_rate_limit' =>
         'Too many attempts. Wait a minute, then try again.',
       'weak_password' => 'Password is too weak. Use at least 8 characters.',
+      'user_banned' => 'This account has been deleted.',
       _ => 'Sign-in failed.',
     };
     return UnexpectedFailure(

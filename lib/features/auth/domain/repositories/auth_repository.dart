@@ -31,6 +31,11 @@ abstract class AuthRepository {
 
   Future<Result<void>> signOut();
 
+  /// Deletes the signed-in account. Sign-in is blocked at once, and the data
+  /// is purged after a 6-hour hold. Other members stop seeing the account
+  /// without being notified.
+  Future<Result<void>> deleteAccount();
+
   /// Emits each time a verified account becomes signed in while the app is
   /// running — including when an email verification link opens the app.
   Stream<Account> get signedInAccounts;
