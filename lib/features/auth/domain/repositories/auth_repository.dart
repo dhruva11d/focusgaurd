@@ -18,6 +18,10 @@ abstract class AuthRepository {
     required AccountRole role,
   });
 
+  /// Sends a fresh verification email for an account that hasn't been
+  /// confirmed yet — used when the earlier link has expired.
+  Future<Result<void>> resendVerification({required String email});
+
   /// Fails with a message asking the user to verify their email if the
   /// account exists but isn't confirmed yet.
   Future<Result<Account>> signIn({
@@ -26,4 +30,8 @@ abstract class AuthRepository {
   });
 
   Future<Result<void>> signOut();
+
+  /// Emits each time a verified account becomes signed in while the app is
+  /// running — including when an email verification link opens the app.
+  Stream<Account> get signedInAccounts;
 }

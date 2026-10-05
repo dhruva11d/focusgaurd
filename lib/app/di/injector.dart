@@ -111,6 +111,11 @@ void configureDependencies(Environment environment) {
     AlarmCubit(sl<AlarmPlayer>(), sl<FocusSessionCubit>()),
   );
 
+  // Registered before anything that reads it — the eager
+  // `SessionHistoryRecorder` below resolves its repository immediately.
+  sl.registerLazySingleton<SupabaseClientProvider>(
+    () => SupabaseClientProvider(sl<Environment>()),
+  );
   sl.registerLazySingleton<SessionHistoryRepository>(
     () => SupabaseSessionHistoryRepository(sl<SupabaseClientProvider>()),
   );
@@ -142,9 +147,6 @@ void configureDependencies(Environment environment) {
   // `RoomRepository`/`CommunitySessionRepository`, which is what keeps
   // Personal Mode's "never touches the network" claim true in practice
   // (see `SupabaseClientProvider`'s doc comment).
-  sl.registerLazySingleton<SupabaseClientProvider>(
-    () => SupabaseClientProvider(sl<Environment>()),
-  );
   sl.registerLazySingleton<PushRepository>(
     () => FirebasePushRepository(sl<SupabaseClientProvider>()),
   );

@@ -38,4 +38,11 @@ class FakeAuthRepository implements AuthRepository {
     account = null;
     return const Result.success(null);
   }
+
+  @override
+  Future<Result<void>> resendVerification({required String email}) async =>
+      const Result.success(null);
+
+  @override
+  Stream<Account> get signedInAccounts => const Stream.empty();
 }

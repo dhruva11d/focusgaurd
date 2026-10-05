@@ -40,17 +40,58 @@ class _AuthPageState extends State<AuthPage> {
   final _displayName = TextEditingController();
 
   bool _registering = false;
+  bool _showPassword = false;
   AccountRole _role = AccountRole.general;
   bool _busy = false;
   String? _error;
   String? _notice;
+  String? _pendingVerificationEmail;
+
+  Future<void> _resendVerification() async {
+    final email = _pendingVerificationEmail;
+    if (email == null) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final result = await widget.authRepository.resendVerification(email: email);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      result.fold(
+        (_) => _notice = 'A new link is on its way to $email. Open the newest one.',
+        (failure) => _error = failure.message,
+      );
+    });
+  }
+
+  StreamSubscription<Account>? _signedInSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    // A verification link opens the app already signed in, with no
+    // password typed on this screen — so the stream, not a form submit,
+    // is what moves the user on.
+    _signedInSubscription = widget.authRepository.signedInAccounts.listen(
+      (_) => _completeSignIn(),
+      onError: (Object _) {},
+    );
+  }
 
   @override
   void dispose() {
+    _signedInSubscription?.cancel();
     _email.dispose();
     _password.dispose();
     _displayName.dispose();
     super.dispose();
+  }
+
+  Future<void> _completeSignIn() async {
+    unawaited(widget.pushRepository.registerDevice());
+    final location = await startLocationAfterSignIn(widget.settingsRepository);
+    if (mounted) context.go(location);
   }
 
   bool get _canSubmit {
@@ -89,6 +130,7 @@ class _AuthPageState extends State<AuthPage> {
         (_) => setState(() {
           _busy = false;
           _registering = false;
+          _pendingVerificationEmail = email;
           _notice = 'Check $email for a verification link, then sign in.';
         }),
         (failure) => setState(() {
@@ -105,13 +147,7 @@ class _AuthPageState extends State<AuthPage> {
     );
     if (!mounted) return;
     await result.fold(
-      (_) async {
-        unawaited(widget.pushRepository.registerDevice());
-        final location = await startLocationAfterSignIn(
-          widget.settingsRepository,
-        );
-        if (mounted) context.go(location);
-      },
+      (_) => _completeSignIn(),
       (failure) async {
         setState(() {
           _busy = false;
@@ -149,9 +185,19 @@ class _AuthPageState extends State<AuthPage> {
               const SizedBox(height: AppSpacing.md),
               TextField(
                 controller: _password,
-                obscureText: true,
-                decoration: const InputDecoration(
+                obscureText: !_showPassword,
+                decoration: InputDecoration(
                   labelText: 'Password (8+ characters)',
+                  suffixIcon: IconButton(
+                    tooltip: _showPassword ? 'Hide password' : 'Show password',
+                    icon: Icon(
+                      _showPassword
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                    ),
+                    onPressed: () =>
+                        setState(() => _showPassword = !_showPassword),
+                  ),
                 ),
                 onChanged: (_) => setState(() {}),
               ),
@@ -210,6 +256,13 @@ class _AuthPageState extends State<AuthPage> {
                 label: _registering ? 'Create account' : 'Sign in',
                 onPressed: _canSubmit ? _submit : null,
               ),
+              if (_pendingVerificationEmail != null) ...[
+                const SizedBox(height: AppSpacing.sm),
+                TextButton(
+                  onPressed: _busy ? null : _resendVerification,
+                  child: const Text('Send a new verification link'),
+                ),
+              ],
               const SizedBox(height: AppSpacing.md),
               TextButton(
                 onPressed: _busy ? null : _toggleMode,

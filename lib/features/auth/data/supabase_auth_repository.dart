@@ -8,6 +8,11 @@ import '../../push/domain/repositories/push_repository.dart';
 import '../domain/entities/account.dart';
 import '../domain/repositories/auth_repository.dart';
 
+/// Where the verification email sends the user after Supabase has confirmed
+/// the account — a static page (hosting/email-verified) that tells them to
+/// return to the app and sign in. Must be in the Supabase redirect allow list.
+const emailVerificationRedirect = 'https://guard-40edf.web.app/email-verified';
+
 class SupabaseAuthRepository implements AuthRepository {
   SupabaseAuthRepository(this._clientProvider, this._pushRepository);
 
@@ -33,6 +38,20 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   @override
+  Stream<Account> get signedInAccounts async* {
+    final client = await _clientProvider.client();
+    await for (final state in client.auth.onAuthStateChange) {
+      final user = state.session?.user;
+      if (state.event != AuthChangeEvent.signedIn ||
+          user == null ||
+          user.emailConfirmedAt == null) {
+        continue;
+      }
+      yield await _loadAccount(client, user.id);
+    }
+  }
+
+  @override
   Future<Result<void>> register({
     required String email,
     required String password,
@@ -45,10 +64,28 @@ class SupabaseAuthRepository implements AuthRepository {
         email: email,
         password: password,
         data: {'display_name': displayName, 'role': role.name},
+        emailRedirectTo: emailVerificationRedirect,
       );
       return const Result.success(null);
     } on AuthException catch (e) {
-      return _fail(UnexpectedFailure(e.message));
+      return _fail(_authFailure(e));
+    } catch (e) {
+      return _fail(NetworkFailure('Could not reach the server: $e'));
+    }
+  }
+
+  @override
+  Future<Result<void>> resendVerification({required String email}) async {
+    try {
+      final client = await _clientProvider.client();
+      await client.auth.resend(
+        type: OtpType.signup,
+        email: email,
+        emailRedirectTo: emailVerificationRedirect,
+      );
+      return const Result.success(null);
+    } on AuthException catch (e) {
+      return _fail(_authFailure(e));
     } catch (e) {
       return _fail(NetworkFailure('Could not reach the server: $e'));
     }
@@ -79,7 +116,7 @@ class SupabaseAuthRepository implements AuthRepository {
       }
       return Result.success(await _loadAccount(client, user.id));
     } on AuthException catch (e) {
-      return _fail(UnexpectedFailure(e.message));
+      return _fail(_authFailure(e));
     } on PostgrestException catch (e) {
       return _fail(UnexpectedFailure('Could not load your profile: ${e.message}'));
     } catch (e) {
@@ -96,7 +133,7 @@ class SupabaseAuthRepository implements AuthRepository {
       await client.auth.signOut();
       return const Result.success(null);
     } on AuthException catch (e) {
-      return _fail(UnexpectedFailure(e.message));
+      return _fail(_authFailure(e));
     } catch (e) {
       return _fail(NetworkFailure('Could not reach the server: $e'));
     }
@@ -112,6 +149,27 @@ class SupabaseAuthRepository implements AuthRepository {
       id: row['id'] as String,
       displayName: row['display_name'] as String,
       role: row['role'] == 'host' ? AccountRole.host : AccountRole.general,
+    );
+  }
+
+  /// A plain-language reason for each error code Supabase returns, followed
+  /// by the raw code and message so the exact cause is still visible.
+  UnexpectedFailure _authFailure(AuthException e) {
+    final reason = switch (e.code) {
+      'invalid_credentials' => 'Email or password is incorrect.',
+      'email_not_confirmed' =>
+        'This email is not verified yet. Use "Send a new verification link".',
+      'user_already_exists' =>
+        'An account with this email already exists. Sign in instead.',
+      'over_email_send_rate_limit' || 'email_rate_limit_exceeded' =>
+        'Too many emails were sent. Wait a few minutes, then try again.',
+      'over_request_rate_limit' =>
+        'Too many attempts. Wait a minute, then try again.',
+      'weak_password' => 'Password is too weak. Use at least 8 characters.',
+      _ => 'Sign-in failed.',
+    };
+    return UnexpectedFailure(
+      '$reason (${e.code ?? 'no code'}: ${e.message})',
     );
   }
 
