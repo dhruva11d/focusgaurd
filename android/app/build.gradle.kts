@@ -10,7 +10,8 @@ plugins {
 
 android {
     namespace = "com.dhruva.focusguard"
-    compileSdk = flutter.compileSdkVersion
+    // Required by androidx.core 1.18 (pulled in by firebase_messaging).
+    compileSdk = 36
     // Pinned above Flutter's default (flutter.ndkVersion) because sensors_plus
     // requires 27.0.12077973; NDK is backward compatible so this covers both.
     ndkVersion = "27.0.12077973"
