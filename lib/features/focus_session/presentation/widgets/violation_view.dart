@@ -1,24 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_palette.dart';
 import '../../../../app/theme/app_spacing.dart';
-import '../../../../design/phone_visualization.dart';
-import '../../domain/entities/focus_session_status.dart';
+import '../../../../core/error/user_facing_message.dart';
+import '../cubit/focus_session_cubit.dart';
 import '../cubit/focus_session_state.dart';
-import 'end_session_button.dart';
-import 'focus_session_formatting.dart';
 
-/// Violation screen (spec §16): that the phone was detected as picked up
-/// / moved, remaining session time, an instruction to return the phone,
-/// and the end-session action. The alarm (audio + vibration, Phase 6) is
-/// already sounding by the time this renders — this screen is purely its
-/// visible counterpart.
-///
-/// Visually this is the one screen allowed to raise contrast (spec Part
-/// 22: "the same product entering a high-priority state," not a
-/// different product) — [PhoneVisualization] takes the violation tint and
-/// a one-shot scale-in, everything else stays the same restrained
-/// typography-led layout as every other screen.
+/// Redesigned ViolationView: Alerts the user that the focus session
+/// has been interrupted due to phone movement.
 class ViolationView extends StatelessWidget {
   const ViolationView({required this.state, super.key});
 
@@ -27,53 +19,90 @@ class ViolationView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final resuming = state.status == FocusSessionStatus.resuming;
+    final failure = state.physicalState.failure;
 
-    // No AppBar here either — the violation state is the same dedicated
-    // focus environment raising urgency, not a different screen with its
-    // own navigation chrome.
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: palette.background,
       body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            return SingleChildScrollView(
-              padding: const EdgeInsets.all(AppSpacing.xl),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const PhoneVisualization(state: PhoneVisualState.violation),
-                    const SizedBox(height: AppSpacing.xl),
-                    Text(
-                      'Your phone was picked up',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(color: palette.violation),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Text(
-                      '${formatDuration(state.remaining)} left in your session',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: palette.onSurfaceMuted,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    Text(
-                      resuming
-                          ? 'Resuming…'
-                          : 'Place your phone face-down to resume',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                    const SizedBox(height: AppSpacing.xl),
-                    EndSessionButton(tint: palette.violation),
-                  ],
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+          child: Column(
+            children: [
+              const Spacer(),
+
+              // Warning Visual Section - Plain image with increased size
+              Image.asset(
+                'assets/images/pickup.png',
+                // Increased to 90% of screen width for maximum impact
+                width: MediaQuery.of(context).size.width * 0.9,
+                fit: BoxFit.contain,
+              ),
+
+              const SizedBox(height: AppSpacing.xl),
+
+              // Warning Header
+              Text(
+                'Focus Interrupted!',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: palette.onSurface,
                 ),
               ),
-            );
-          },
+
+              const SizedBox(height: AppSpacing.md),
+
+              // Specific Violation Message
+              Text(
+                failure != null
+                    ? userFacingMessage(failure)
+                    : 'Please put your phone back down to continue focusing.',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  color: palette.onSurface,
+                ),
+              ),
+
+              const SizedBox(height: AppSpacing.sm),
+
+              // Secondary Instruction
+              Text(
+                'The session will resume automatically.',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: palette.onSurfaceMuted,
+                ),
+              ),
+
+              const Spacer(),
+
+              // Action Section - Solid Red Button with White Text
+              ElevatedButton(
+                onPressed: () {
+                  context.read<FocusSessionCubit>().endSession();
+                  context.goNamed(AppRoutes.homeName);
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: palette.violation, // Solid red background
+                  foregroundColor: Colors.white,      // White text
+                  elevation: 0,                       // Plain/Flat look
+                  minimumSize: const Size(double.infinity, 56),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                child: const Text(
+                  'Give Up & End Session',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: AppSpacing.lg),
+            ],
+          ),
         ),
       ),
     );

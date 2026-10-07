@@ -297,13 +297,9 @@ class _NotificationSilencingSectionState
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette; // Access the app palette
+
     switch (_capability) {
-      // Deliberately no loading spinner here — a platform-channel round
-      // trip that's slow to resolve (or never resolves, e.g. an
-      // unhandled channel in a test environment) must not leave an
-      // indeterminate animation on screen forever. Renders identically to
-      // "unavailable" until the real answer arrives, which in practice is
-      // a near-instant flash.
       case null:
       case InterruptionFilterCapability.unavailable:
         return const SizedBox.shrink();
@@ -314,7 +310,25 @@ class _NotificationSilencingSectionState
           subtitle: 'Requires Do Not Disturb access',
           trailing: TextButton(
             onPressed: () => widget.policyRepository.openPermissionSettings(),
-            child: const Text('Grant Access'),
+            style: TextButton.styleFrom(
+              // Tonal background using onSurface with low opacity
+              backgroundColor: palette.onSurface.withOpacity(0.1),
+              foregroundColor: palette.onSurface,
+              // Pill shape to match modern UI standards
+              shape: const StadiumBorder(),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.xs,
+              ),
+              visualDensity: VisualDensity.compact,
+            ),
+            child: Text(
+              'Grant Access',
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: palette.onSurface,
+              ),
+            ),
           ),
         );
       case InterruptionFilterCapability.available:
@@ -324,6 +338,8 @@ class _NotificationSilencingSectionState
           subtitle: 'Calls always still come through',
           trailing: Switch(
             value: _enabled,
+            // Fixed: Changed 'primary' to 'onSurface' to match your AppPalette definition
+            activeColor: palette.onSurface,
             onChanged: (value) {
               HapticFeedback.selectionClick();
               setState(() => _enabled = value);
