@@ -5,25 +5,25 @@ import 'package:untitled5/app/router/app_routes.dart';
 import 'package:untitled5/app/theme/app_theme.dart';
 import 'package:untitled5/core/error/app_failure.dart';
 import 'package:untitled5/core/error/result.dart';
+import 'package:untitled5/features/auth/domain/entities/account.dart';
 import 'package:untitled5/features/community/presentation/pages/create_room_page.dart';
 import 'package:untitled5/features/community/presentation/waiting_room_args.dart';
 
-import '../../../settings/fake_settings_repository.dart';
-import '../../fake_identity_repository.dart';
+import '../../../auth/fake_auth_repository.dart';
 import '../../fake_room_repository.dart';
 import 'package:untitled5/design/primary_action_button.dart';
 import '../../../../duration_picker_finders.dart';
 
 void main() {
-  late FakeIdentityRepository identityRepository;
+  late FakeAuthRepository authRepository;
   late FakeRoomRepository roomRepository;
-  late FakeSettingsRepository settingsRepository;
   WaitingRoomArgs? navigatedWithArgs;
 
   setUp(() {
-    identityRepository = FakeIdentityRepository();
+    authRepository = FakeAuthRepository(
+      account: const Account(id: 'fake-user-id', displayName: 'Dhruva', role: AccountRole.host),
+    );
     roomRepository = FakeRoomRepository();
-    settingsRepository = FakeSettingsRepository();
     navigatedWithArgs = null;
   });
 
@@ -34,11 +34,7 @@ void main() {
         GoRoute(
           path: AppRoutes.createRoom,
           name: AppRoutes.createRoomName,
-          builder: (_, _) => CreateRoomPage(
-            identityRepository: identityRepository,
-            roomRepository: roomRepository,
-            settingsRepository: settingsRepository,
-          ),
+          builder: (_, _) => CreateRoomPage(authRepository: authRepository, roomRepository: roomRepository),
         ),
         GoRoute(
           path: AppRoutes.waitingRoom,
@@ -53,31 +49,24 @@ void main() {
     return MaterialApp.router(theme: AppTheme.dark(), routerConfig: router);
   }
 
-  testWidgets('Create Room is disabled until both room name and display name are entered', (tester) async {
+  testWidgets('Create Room is disabled until a room name is entered', (tester) async {
     await tester.pumpWidget(harness());
     await tester.pump();
 
     var button = tester.widget<PrimaryActionButton>(find.widgetWithText(PrimaryActionButton, 'Create Room'));
     expect(button.onPressed, isNull);
 
-    await tester.enterText(find.byType(TextField).at(0), 'MCA Focus');
-    await tester.pump();
-    button = tester.widget<PrimaryActionButton>(find.widgetWithText(PrimaryActionButton, 'Create Room'));
-    expect(button.onPressed, isNull);
-
-    await tester.enterText(find.byType(TextField).at(1), 'Dhruva');
+    await tester.enterText(find.byType(TextField).first, 'MCA Focus');
     await tester.pump();
     button = tester.widget<PrimaryActionButton>(find.widgetWithText(PrimaryActionButton, 'Create Room'));
     expect(button.onPressed, isNotNull);
   });
 
-  testWidgets('pre-fills the display name from a previously persisted value', (tester) async {
-    settingsRepository.storedCommunityDisplayName = 'Dhruva';
-
+  testWidgets('has no "your name" field — the display name comes from the signed-in account', (tester) async {
     await tester.pumpWidget(harness());
     await tester.pump();
 
-    expect(find.text('Dhruva'), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
   });
 
   testWidgets('defaults to the 25 min preset', (tester) async {
@@ -99,44 +88,21 @@ void main() {
     expect(find.byType(Slider), findsOneWidget);
   });
 
-  testWidgets('creating a room persists the display name, ensures identity, and navigates to Waiting Room', (
-    tester,
-  ) async {
+  testWidgets('creating a room uses the signed-in account and navigates to Waiting Room', (tester) async {
     await tester.pumpWidget(harness());
     await tester.pump();
 
-    await tester.enterText(find.byType(TextField).at(0), 'MCA Focus');
-    await tester.enterText(find.byType(TextField).at(1), 'Dhruva');
+    await tester.enterText(find.byType(TextField).first, 'MCA Focus');
     await tester.pump();
     await tester.tap(find.widgetWithText(PrimaryActionButton, 'Create Room'));
     await tester.pump();
     await tester.pump();
 
-    expect(settingsRepository.storedCommunityDisplayName, 'Dhruva');
-    expect(identityRepository.lastDisplayName, 'Dhruva');
     expect(roomRepository.lastCreatedRoomHostId, 'fake-user-id');
     expect(find.byKey(const ValueKey('waitingRoom')), findsOneWidget);
     expect(navigatedWithArgs?.room.name, 'MCA Focus');
     expect(navigatedWithArgs?.currentUserId, 'fake-user-id');
     expect(navigatedWithArgs?.hostDurationSeconds, isNotNull);
-  });
-
-  testWidgets('shows the identity failure message and does not navigate when sign-in fails', (tester) async {
-    identityRepository.ensureIdentityResult = (_) =>
-        const Result.failure(NetworkFailure('no connection'));
-
-    await tester.pumpWidget(harness());
-    await tester.pump();
-
-    await tester.enterText(find.byType(TextField).at(0), 'MCA Focus');
-    await tester.enterText(find.byType(TextField).at(1), 'Dhruva');
-    await tester.pump();
-    await tester.tap(find.widgetWithText(PrimaryActionButton, 'Create Room'));
-    await tester.pump();
-    await tester.pump();
-
-    expect(find.textContaining('Couldn\'t connect'), findsOneWidget);
-    expect(find.byKey(const ValueKey('waitingRoom')), findsNothing);
   });
 
   testWidgets('shows the room-creation failure message and does not navigate when it fails', (tester) async {
@@ -146,8 +112,7 @@ void main() {
     await tester.pumpWidget(harness());
     await tester.pump();
 
-    await tester.enterText(find.byType(TextField).at(0), 'MCA Focus');
-    await tester.enterText(find.byType(TextField).at(1), 'Dhruva');
+    await tester.enterText(find.byType(TextField).first, 'MCA Focus');
     await tester.pump();
     await tester.tap(find.widgetWithText(PrimaryActionButton, 'Create Room'));
     await tester.pump();
